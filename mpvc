@@ -165,7 +165,7 @@ MPC compatibility layer:
  addition to GNU style arguments. https://linux.die.net/man/1/mpc
 
 Exit codes:
- 0: Program ran succesfully.
+ 0: Program ran successfully.
  1: Input Argument error.
  2: Socket does not exist.
  3: Socket is not currently open.
@@ -675,7 +675,6 @@ mpvc_appendtracks() {
     mpvc_mpv
     for arg in "$@"; do
         mpvc_appendtrack "$arg"
-        shift
     done
 }
 
@@ -795,15 +794,13 @@ mpvc_set_volume() {
 
 mpvc_nocolor()
 {
-    NO_COLOR_BAK=${NO_COLOR}
     NO_COLOR=true "$@"
-    NO_COLOR=${NO_COLOR_BAK}
 }
 
 mpvc_search() {
     if [ $# -lt 2 ]; then return; fi
     mode=$1; shift;
-    mpvc_nocolor mpvc_get_playlist "$mode" | awk '/'"$*"'/ { print $0 }'
+    mpvc_nocolor mpvc_get_playlist "$mode" | awk -v q="$*" '$0 ~ q { print $0 }'
 }
 
 mpvc_search_play() {
@@ -911,7 +908,7 @@ mpvc_chapter_set() {
 }
 
 mpvc_chapter_replay() { mpvc_set "chapter" "$(mpvc_get chapter)"; }
-mpvc_chapter_search() { mpvc_nocolor mpvc_chapter_list "full" | awk "/$*/ {print NR-1; exit};"; }
+mpvc_chapter_search() { mpvc_nocolor mpvc_chapter_list "full" | awk -v q="$*" '$0 ~ q {print NR-1; exit}'; }
 mpvc_chapter_search_play()
 {
     chapter=$(mpvc_chapter_search "$@")
