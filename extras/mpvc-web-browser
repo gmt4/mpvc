@@ -261,31 +261,29 @@ handle_action()
     fi
 
     postdata=""
-    if [ -n "$CONTENT_LENGTH" ] && [ "$CONTENT_LENGTH" -gt 0 ]; then
+    if validate_number_item "${CONTENT_LENGTH:-}" && [ "$CONTENT_LENGTH" -gt 0 ] && [ "$CONTENT_LENGTH" -le 8192 ]; then
         postdata=$(dd bs=1 count="$CONTENT_LENGTH" 2>/dev/null)
     fi
 
     item=$(gup 'item=[^&]*' "$postdata")
-    if [ -z "${item}" ]; then
-        return
-    fi
+    [ -z "${item}" ] && return 0
 
-    item1=$(echo "$item" | awk '{print $1}')
-    itemn=$(echo "$item" | awk '{print $NF}')
+    item1=$(printf '%s\n' "$item" | awk '{print $1}')
+    itemn=$(printf '%s\n' "$item" | awk '{print $NF}')
 
     case "$action" in
-    stash-apply)        "$MPVC" -q stash apply "$itemn" ;;
-    stash-append)       "$MPVC" -q stash append "$itemn" ;;
-    equalizer-load)     "$MPVC-equalizer" load "$item" ;;
-    playlist-now)       "$MPVC" -q playnow "$item" ;;
-    playlist-now1)      "$MPVC" -q playnow "$item1" ;;
-    playlist-add)       "$MPVC" -q add "$item" ;;
-    playlist-add1)      "$MPVC" -q add "$item1" ;;
-    playlist-fetch)     "$MPVC-fzf" fetch "$item" ;;
-    playlist-fetch1)    "$MPVC-fzf" fetch "$item1" ;;
-    playlist-play)      "$MPVC" -q play "$item1" ;;
-    playlist-rm)        "$MPVC" -q rm "$item1" ;;
-    chapter-play)       "$MPVC" -q chapter-play "$item1" ;;
+    stash-apply)     validate_name_item "$itemn"   && "$MPVC" -q stash apply "$itemn" ;;
+    stash-append)    validate_name_item "$itemn"   && "$MPVC" -q stash append "$itemn" ;;
+    equalizer-load)  validate_name_item "$item"    && "$MPVC-equalizer" load "$item" ;;
+    playlist-now)    validate_media_item "$item"   && "$MPVC" -q playnow "$item" ;;
+    playlist-now1)   validate_media_item "$item1"  && "$MPVC" -q playnow "$item1" ;;
+    playlist-add)    validate_media_item "$item"   && "$MPVC" -q add "$item" ;;
+    playlist-add1)   validate_media_item "$item1"  && "$MPVC" -q add "$item1" ;;
+    playlist-fetch)  validate_media_item "$item"   && "$MPVC-fzf" fetch "$item" ;;
+    playlist-fetch1) validate_media_item "$item1"  && "$MPVC-fzf" fetch "$item1" ;;
+    playlist-play)   validate_number_item "$item1" && "$MPVC" -q play "$item1" ;;
+    playlist-rm)     validate_number_item "$item1" && "$MPVC" -q rm "$item1" ;;
+    chapter-play)    validate_number_item "$item1" && "$MPVC" -q chapter-play "$item1" ;;
     esac
 
     # Fast-path exit for asynchronous background JavaScript requests
@@ -293,6 +291,40 @@ handle_action()
         write_request "OK" "text/plain"
         exit 0
     fi
+
+    return 0
+}
+
+validate_number_item()
+{
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+validate_name_item()
+{
+    case "$1" in
+        ''|-*|*/*|*..*|*[!A-Za-z0-9._-]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+validate_media_item()
+{
+    case "$1" in
+        http://*|https://*)
+            return 0
+            ;;
+        *)
+            resolved=$(realpath "$1" 2>/dev/null) || return 1
+            case "$resolved/" in
+                "${MEDIA_ROOT}/"*) return 0 ;;
+                *) return 1 ;;
+            esac
+            ;;
+    esac
 }
 
 # Run "$@" without injection
