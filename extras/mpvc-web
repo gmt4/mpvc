@@ -400,17 +400,17 @@ mpvc_web_index()
         <fieldset class="control-group">
           <legend>[ Playback ]</legend>
 
-            <a class=btn href="?cmd=mpvc toggle" ${MPVC_WEB_SHORTCUT_TOGGLE}>pause</a>
-            <a class=btn href="?cmd=mpvc mpv">mpv</a>
-            <a class=btn href="?cmd=mpvc kill" ${MPVC_WEB_SHORTCUT_KILL}>kill</a>
-            <a class=btn href="?cmd=mpvc clear">clear</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+toggle')" ${MPVC_WEB_SHORTCUT_TOGGLE}>pause</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+mpv')">mpv</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+kill')" ${MPVC_WEB_SHORTCUT_KILL}>kill</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+clear')">clear</a>
 
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+play')" title="play">play</a>
-            <a class=btn href="?cmd=mpvc mute" ${MPVC_WEB_SHORTCUT_MUTE}>mute</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+mute')" ${MPVC_WEB_SHORTCUT_MUTE}>mute</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+start')" title="start">start</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+play+$')" title="end">end</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+prev')" title="prev">prv</a>
-            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+nxt')" title="next">nxt</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+next')" title="next">nxt</a>
 
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+cplayrand')" title="crand">crand</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+creplay')" title="creplay">creplay</a>
@@ -421,21 +421,21 @@ mpvc_web_index()
 
         <fieldset class="control-group">
           <legend>[ Modes ]</legend>
-            <a class=btn href="?cmd=mpvc repeat">repeat</a>
-            <a class=btn href="?cmd=mpvc single">single</a>
-            <a class=btn href="?cmd=mpvc replay">replay</a>
-            <a class=btn href="?cmd=mpvc cmd ab-loop">abloop</a>
-            <a class=btn href="?cmd=mpvc togglei" title="togglei">idle</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+repeat')">repeat</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+single')">single</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+replay')">replay</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+cmd ab-loop')">abloop</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+togglei')" title="togglei">idle</a>
 
-            <a class=btn href="?cmd=mpvc shuffle">shuffle</a>
-            <a class=btn href="?cmd=mpvc playlist-shuffle">p-shuf</a>
-            <a class=btn href="?cmd=mpvc playlist-unshuffle">p-unshuf</a>
-            <a class=btn href="?cmd=mpvc playrand" ${MPVC_WEB_SHORTCUT_PLAYRAND}>rnd</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+shuffle')">shuffle</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+playlist-shuffle')">p-shuf</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+playlist-unshuffle')">p-unshuf</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+playrand')" ${MPVC_WEB_SHORTCUT_PLAYRAND}>rnd</a>
 
-            <a class=btn href="?cmd=mpvc togglev" title="togglev">video</a>
-            <a class=btn href="?cmd=mpvc aspect"  title="togglea">aspect</a>
-            <a class=btn href="?cmd=mpvc togglew" title="togglew">win</a>
-            <a class=btn href="?cmd=mpvc togglef" title="togglef">fs</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+togglev')" title="togglev">video</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+aspect')"  title="togglea">aspect</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+togglew')" title="togglew">win</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+togglef')" title="togglef">fs</a>
         </fieldset>
 
         </details>
@@ -713,36 +713,7 @@ mpvc_web()
         cd "$MPVC_WEB_ROOT" || return
 
         # rework this to unify in a single: mpvcbin + cgi-bin
-        mpvc_web_envclean python3 -u -m http.server --cgi --bind "$MPVC_WEB_HOST" "$MPVC_WEB_PORT" "$@" 2>&1 |
-            #mawk -W interactive -v mpvcbin="$MPVC"
-            mpvc_web_envclean awk -v mpvcbin="$MPVC" \
-        '
-        function mpvcsys(cmd) { system(mpvcbin" "cmd); }
-
-        BEGIN {
-            system("env")
-            allowCmdStr = "mpv clear kill mute toggle play start stop prev next playrand shuffle unshuffle repeat single replay togglev aspect togglew togglef togglei creplay cloop cprev cnext cplayrand cycle-volume"
-            n = split(allowCmdStr, a, /[[:space:]]+/)
-            for (i = 1; i <= n; i++) { allowCmdList[a[i]] = 1; }
-        }
-
-        $0 ~ /"GET \/\?cmd=mpvc%20/ {
-            cmd="";
-
-            if (match($0, /"GET \/\?cmd=mpvc%20[-a-z]+/))
-            {
-                n=length("\"GET /?cmd=mpvc%20")
-                cmd=substr($0, RSTART+n, RLENGTH-n)
-            }
-
-            if (cmd in allowCmdList)
-            {
-                mpvcsys("-q " cmd)
-            }
-        }
-
-        { print $0 }
-        '
+        mpvc_web_envclean python3 -u -m http.server --cgi --bind "$MPVC_WEB_HOST" "$MPVC_WEB_PORT" "$@" 2>&1
     )
 }
 
