@@ -142,10 +142,10 @@ Logbook
 FAQ
 : [https://github.com/gmt4/mpvc/docs/FAQ.md](docs/FAQ.md)
 
-## 📜 License
+## License
 
-- **Core (`mpvc`):** Licensed under the **MIT License** — see [LICENSE.md](LICENSE.md).
-- **Extras (`extras/`):** Companion tools (`mpvc-web`, `mpvc-fzf`, `mpvc-tui`, etc.) are licensed under **GPL-2.0-or-later**, see [extras/LICENSE.md](extras/LICENSE.md).
+- **Core** (`mpvc`): Licensed under the **MIT License**, see [LICENSE.md](LICENSE.md).
+- **Extras** (`extras/`): Companion tools as `mpvc-web`, `mpvc-fzf`, `mpvc-tui`, etc. are licensed under **GPLv2+**, see [extras/LICENSE.md](extras/LICENSE.md).
 
 ## Issues
 
