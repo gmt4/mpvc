@@ -205,17 +205,34 @@ gup()
 {
     param="$1"
     envvar="$2"
-    printf '%s' "$envvar" | grep -o "$param" | cut -d= -f2 | sed 's/%20/ /g; s/%2F/\//g; s/%3A/:/g; s/+/ /g;'
+    printf '%s\n' "$envvar" | grep -o "$param" | head -n 1 | cut -d= -f2 | awk '
+    BEGIN { hex = "0123456789ABCDEF" }
+    {
+        s = $0
+        gsub(/\+/, " ", s)
+        out = ""
+        while (match(s, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+            h = toupper(substr(s, RSTART + 1, 2))
+            c = (index(hex, substr(h, 1, 1)) - 1) * 16 + (index(hex, substr(h, 2, 1)) - 1)
+            out = out substr(s, 1, RSTART - 1) (c > 0 ? sprintf("%c", c) : "")
+            s = substr(s, RSTART + 3)
+        }
+        printf "%s", out s
+    }'
 }
 
 write_request()
 {
-    data="$1"
-    mime="$2"
+    case "$1" in
+        200) status="200 OK" ;;
+        403) status="403 Forbidden" ;;
+        *)   status="$1" ;;
+    esac
+    data="$2"
+    mime="$3"
     byte_count=$(printf '%s' "$data" | wc -c)
 
-    #printf "HTTP/1.0 200 OK\r\n"
-    printf "Status: 200 OK\r\n"
+    printf "Status: %s\r\n" "$status"
     printf "Content-Type: %s; charset=utf-8\r\n" "$mime"
     printf "Content-Length: %d\r\n" "$byte_count"
     printf "Connection: close\r\n\r\n"
@@ -288,7 +305,7 @@ handle_action()
 
     # Fast-path exit for asynchronous background JavaScript requests
     if [ "${HTTP_X_REQUESTED_WITH:-}" = "XMLHttpRequest" ]; then
-        write_request "OK" "text/plain"
+        write_request 200 "OK" "text/plain"
         exit 0
     fi
 
@@ -393,7 +410,7 @@ handle_listing()
     HTML_BODY="${HTML_BODY}$(html_body_close)"
 
     # Handle the request
-    write_request "$HTML_BODY" "text/html"
+    write_request 200 "$HTML_BODY" "text/html"
 }
 
 handle_beets()
@@ -592,7 +609,7 @@ main()
         lyrics)           mpvc_redir "$("$MPVC-fzf" Lyrics '')" ;;
         thumbnail64)      mpvc_redir "$("$MPVC-fzf" thumbnail64)" ;;
         filename)         mpvc_redir "$("$MPVC" filename current full)" ;;
-        #related)         write_request "$($MPVC-fzf \"$($MPVC get media-title)\")" "text/plain" ;;
+        #related)         write_request 200 "$($MPVC-fzf \"$($MPVC get media-title)\")" "text/plain" ;;
 
         mpvc+volume-down) mpvc_stream volume -5 ;;
         mpvc+volume-up)   mpvc_stream volume +5 ;;
@@ -602,12 +619,12 @@ main()
             if mpvc_allow_cmd "$cmd"; then
                 mpvc_stream "$cmd";
             else
-                write_request "Status: 403 Forbidden" "text/plain";
+                write_request 403 "403 Forbidden" "text/plain"
             fi
             ;;
 
         mpvc*)
-            write_request "Status: 403 Forbidden" "text/plain"
+            write_request 403 "403 Forbidden" "text/plain"
             ;;
     esac
 }
