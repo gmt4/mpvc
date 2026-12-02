@@ -23,6 +23,8 @@ SITEURL="https://gmt4.github.io/mpvc"
 
 set -euf
 
+warn() { echo "$@" >&2; }
+die() { e=$1; shift; warn "$@"; exit "$e"; }
 equiet() { "$@" 2> /dev/null; }
 
 mpvc_web_defaults()
@@ -99,9 +101,6 @@ mpvc_web_config()
     fi
     if ! command -v socat >/dev/null; then
         echo "$PROGNAME: Warning: No socat found, install to support SSL."
-    fi
-    if (awk --version 2>/dev/null || awk -W version 2>/dev/null) | grep mawk; then
-        echo "$PROGNAME: Warning: Found mawk, check you are running a recent > 2025 version."
     fi
 
 }
@@ -273,22 +272,6 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 //self.addEventListener("fetch", (e) => { e.respondWith(fetch(e.request)); });
 EOF
-}
-
-mpvc_web_select_form()
-{
-    cmd="$1"
-    arg="${2:-}"
-
-    echo "<form action=/ method=get>"
-    echo "<span title=$arg ></span>"
-    echo "<select name=cli $arg onchange=this.form.submit() >"
-    awk -v cmd="$cmd" '
-        BEGIN  { print "<option value=\"\" selected># "cmd }
-        NR > 0 { gsub("\"",""); print "<option value=\""cmd" "$0"\">"$0 }
-    '
-    echo '</select>'
-    echo '</form>'
 }
 
 mpvc_web_index_js()
@@ -736,7 +719,7 @@ EOF
 
 main()
 {
-    [ $# -lt 0 ] && usage
+    [ $# -le 0 ] && usage
 
     mpvc_web_defaults
 
