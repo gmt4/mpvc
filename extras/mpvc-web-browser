@@ -260,7 +260,7 @@ handle_config()
     # Strict Security Boundary: Ensure the path cannot escape MEDIA_ROOT
     RESOLVED_PATH=$(realpath -m "$TARGET_PATH" 2>/dev/null || realpath "$TARGET_PATH")
     case "$RESOLVED_PATH" in
-        "${MEDIA_ROOT}"*)
+        "${MEDIA_ROOT}/"*)
             REQ_DIR=$(printf '%s' "$RESOLVED_PATH" | sed "s|^${MEDIA_ROOT}||")
             ;;
         *)
@@ -358,8 +358,6 @@ run_split_cmd() {
 # Generate HTML listings
 handle_listing()
 {
-    ENC_CURRENT_DIR=$(printf '%s' "$REQ_DIR" | sed 's/ /%20/g')
-
     dir_list=$(
     set +f
     for item in "." ".." "$RESOLVED_PATH"/*
@@ -372,7 +370,7 @@ handle_listing()
             name=$(basename "${item}")
             echo "<div class='row dir-row'>"
             echo "<span class='dir-name'><a href='$PROGNAME?browser&mode=media&dir=${enc_dir}' class='folder-link'>📁 ${name}/</a></span>"
-            handle_generic_action "playlist-now1:▶️:btn-compact" "playlist-add1:➕:btn-compact"
+            handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
             echo "</div>"
         fi
     done
@@ -391,7 +389,7 @@ handle_listing()
             *.mp3|*.flac|*.m4a|*.ogg|*.opus|*.wav|*.mp4|*.mkv|*.webm|*webp)
                 echo "<div class='row file-row'>"
                 echo "<span class='file-name'><a href='${media_file}'>🎵${name}</a></span>"
-                handle_generic_action "playlist-now1:▶️:btn-compact" "playlist-add1:➕:btn-compact"
+                handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
                 echo "</div>"
                 ;;
             *)
