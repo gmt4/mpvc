@@ -27,7 +27,7 @@ mpvcap_defaults()
 }
 
 mpvcap_date() { echo "[$(date +%H:%M)]"; }
-mpvcap_pingcheck() { for h in "$@"; do ping -c 4 "$h" | awk 'NR == 2 && /time=/ { sub(":.*time=",": time="); print }'; done; }
+mpvcap_pingcheck() { for h in "$@"; do ping -c 3 "$h" 2>/dev/null | awk '/bytes from .*time=/ { sub("(icmp_)?seq=.*time=", "time="); print; exit; }'; done; }
 mpvcap_btcheck()   { hcitool scan | awk "/$*/ {print}"; }
 
 # autopilot play tracks at random from musicdir each PERIOD secs
@@ -50,7 +50,8 @@ mpvcap_autopilot()
 
     while sleep $(( "${MPVC_AP_PERIOD}" / 2 ))
     do
-        hour=$(date +%_H)
+        hour=$(date +%H)
+        hour=${hour#0}
         if [ "$hour" -ge "${MPVC_AP_HOURMIN}" ] && [ "$hour" -lt "${MPVC_AP_HOURMAX}" ]
         then
             pause=$(mpvc -q get pause)
@@ -63,7 +64,7 @@ mpvcap_autopilot()
                 next=$(find "$current_album" -maxdepth 1 -type f | shuf -n1)
                 if [ -z "$next" ]; then current_album=""; continue; fi
                 if grep -qxF "$next" "$history_file"; then continue; fi
-		history=$(tail -n 30 "$history_file"; echo "$next") && echo "$history" > "$history_file"
+                history=$(tail -n 30 "$history_file"; echo "$next") && echo "$history" > "$history_file"
 
                 echo "# $(mpvcap_date) $PROGNAME album: $(basename "$current_album") next: ${next##"$music_dir"}"
                 mpvc -q --playnext  "$next"
@@ -81,9 +82,11 @@ mpvcap_autostart()
     echo "# $PROGNAME $* $MPVC_AP_CMD $MPVC_AP_CHECK PERIOD=$MPVC_AP_PERIOD NCHECK=$MPVC_AP_NCHECK [$MPVC_AP_HOURMIN,$MPVC_AP_HOURMAX]"
     while sleep "${MPVC_AP_PERIOD}"
     do
-        hour=$(date +%_H)
+        hour=$(date +%H)
+        hour=${hour#0}
         pause=$(mpvc -q get pause || true)
         check="$($MPVC_AP_CHECK "$@")"
+
 
         # Device present/absent
         if [ -n "$check" ]; then
@@ -93,21 +96,16 @@ mpvcap_autostart()
         else
             if [ "$ncheck" -gt 0 ]; then ncheck=0; fi
             ncheck=$(( ncheck - 1 ))
+            if [ "$ncheck" -le "-$MPVC_AP_NCHECK" ]; then ncheck=-$MPVC_AP_NCHECK; fi
         fi
 
         # Check time window bounds
-        if [ "$hour" -ge "${MPVC_AP_HOURMIN}" ] && [ "$hour" -lt "${MPVC_AP_HOURMAX}" ]
-        then
-            # First successful verification -> resume
-            if [ "$ncheck" -eq 1 ]; then
-                mpvc -q resume || true
-            fi
-            # Threshold of consecutive failures reached -> pause
-            if [ "$ncheck" -le "-$MPVC_AP_NCHECK" ]; then
-                mpvc -q pause || true
-                ncheck=-$MPVC_AP_NCHECK
-            fi
-        fi
+        in_window=$(( (hour - MPVC_AP_HOURMIN + 24) % 24 < (MPVC_AP_HOURMAX - MPVC_AP_HOURMIN + 24) % 24 ))
+        # First successful verification -> resume
+        if [ "$in_window" -eq 1 ] && [ "$ncheck" -ge 1 ]; then mpvc -q resume || true; fi
+        # Threshold of consecutive failures reached -> pause
+        if [ "$ncheck" -le "-$MPVC_AP_NCHECK" ]; then mpvc -q pause || true; fi
+
         echo "# $(mpvcap_date) $PROGNAME PERIOD=$MPVC_AP_PERIOD NCHECK=$MPVC_AP_NCHECK pause=$pause c=${#check} n=${ncheck} $check"
     done
 }
