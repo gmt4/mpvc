@@ -407,7 +407,7 @@ mpvc_web_index()
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+repeat')">repeat</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+single')">single</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+replay')">replay</a>
-            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+cmd ab-loop')">abloop</a>
+            <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+cmd+ab-loop')">abloop</a>
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+togglei')" title="togglei">idle</a>
 
             <a class=btn onclick="handle_request(event, '/cgi-bin/$PROGNAME-browser?mpvc+shuffle')">shuffle</a>
