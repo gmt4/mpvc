@@ -778,14 +778,15 @@ mpvc_toggle_loop() {
 mpvc_set_volume() {
     volume=${1:-}; volume=${volume%%%}
     volumemax=$(mpvc_get volume-max)
+    if [ -z "$volume" ]; then die 1 "$PROGNAME: Error: Missing volume."; fi
+    if ! isInt "$volume"; then die 1 "$PROGNAME: Error: Invalid volume $1."; fi
     if [ -z "$volumemax" ]; then return; fi
-    if [ -n "$volume" ] && [ "${volume%.*}" -gt "${volumemax%.*}" ]; then
-        QUIETFLAG="true"
-        warn "$PROGNAME: Error: volume $1 above volume-max"
-        return
+
+    if [ "$volume" -gt "${volumemax%.*}" ]; then
+        QUIETFLAG="true"; warn "$PROGNAME: Error: volume $1 above volume-max"; return;
     fi
-    case "${volume:-}" in
-        '') die 1 "$PROGNAME: Error: Missing volume." ;;
+
+    case "$volume" in
         +*) mpvc_add "volume" "$volume" ;;
         -*) mpvc_add "volume" "$volume" ;;
         *)  mpvc_set "volume" "$volume" ;;
@@ -794,7 +795,7 @@ mpvc_set_volume() {
 
 mpvc_nocolor()
 {
-    NO_COLOR=true "$@"
+    (NO_COLOR=true "$@")
 }
 
 mpvc_search() {
