@@ -12,7 +12,7 @@
         default = pkgs.stdenvNoCC.mkDerivation {
           pname = "mpvc";
           version = "2.0";
-          src = ./.;
+          src = ../..;
 
           nativeBuildInputs = [ pkgs.makeWrapper ];
 
