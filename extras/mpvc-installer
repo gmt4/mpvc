@@ -449,13 +449,12 @@ mpvc_quickstart_checks()
     esac
 
     # check tools are available in BINDIR
-    for f in $SCRIPT;
-    do
-        tool="${f##*/}"
-        if [ ! -x "$BINDIR/$tool" ]; then
-            echo " ⚠ Note: '$BINDIR/$tool' not found or not executable" >&2
-        fi
+    missing=""
+    for f in $SCRIPT; do
+        [ -x "$BINDIR/${f##*/}" ] || missing="$missing ${f##*/}"
     done
+    [ -z "$missing" ] || die 1 "$PROGNAME: Error: Missing in $BINDIR:$missing"
+    echo "# Quickstart checks: OK ($BINDIR)"
 
 }
 
