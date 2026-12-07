@@ -199,8 +199,7 @@ mpvc_config()
             yt-dlp)
                 if curl -fsSL -o "$file" "https://github.com/$bin/$bin/releases/latest/download/$bin"; then
                     if ! mpvc_verify_ytdlp "$file"; then
-                        echo "$PROGNAME: Error: yt-dlp integrity check failed. Aborting." >&2
-                        exit 1
+                        die 1 "$PROGNAME: Error: yt-dlp integrity check failed. Aborting." >&2
                     fi
                     chmod a+rx "$file"
                 fi
@@ -209,8 +208,7 @@ mpvc_config()
                 if mpvc_verify_deno "$file"; then
                     chmod a+rx "$file"
                 else
-                    echo "$PROGNAME: Error: deno integrity check failed. Aborting." >&2
-                    exit 1
+                    die 1 "$PROGNAME: Error: deno integrity check failed. Aborting." >&2
                 fi
                 ;;
             esac
@@ -234,8 +232,7 @@ mpvc_fetch()
         echo "Fetch $file"
         if curl -fsSL -o "$file" "$url"; then
             if ! mpvc_verify_github_blob "$file" "gmt4/mpvc" "$script"; then
-                echo "$PROGNAME: Error: integrity check failed for $script. Aborting." >&2
-                exit 1
+                die 1 "$PROGNAME: Error: integrity check failed for $script. Aborting." >&2
             fi
             chmod u+x "$file"
         fi
