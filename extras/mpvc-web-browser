@@ -82,7 +82,7 @@ html_body_open()
         <a href="/" title=''>#</a>
         <a href="" title='Reload (ProTip: accesskey=r)' accesskey=r>&gt;</a>
         <a href="?browser&mode=media&dir=/">/</a>
-        ${REQ_DIR#/}
+        $(html_escape "${REQ_DIR#/}")
     </strong>
     </div>
 
@@ -324,7 +324,7 @@ html_escape()
 
 url_encode()
 {
-    printf '%s' "$1" | awk '
+    printf '%s' "$1" | LC_ALL=C awk '
     BEGIN {
         for (i = 0; i < 256; i++) ord[sprintf("%c", i)] = i
     }
@@ -405,7 +405,7 @@ handle_listing()
             safe_item=$(html_escape "$item")
             echo "<div class='row dir-row'>"
             echo "<span class='dir-name'><a href='$PROGNAME?browser&mode=media&dir=${enc_dir}' class='folder-link'>📁 ${safe_name}/</a></span>"
-            handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
+            handle_generic_action "$item" "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
             echo "</div>"
         fi
     done
@@ -426,7 +426,7 @@ handle_listing()
             *.mp3|*.flac|*.m4a|*.ogg|*.opus|*.wav|*.mp4|*.mkv|*.webm|*webp)
                 echo "<div class='row file-row'>"
                 echo "<span class='file-name'><a href='${safe_item}'>🎵${safe_name}</a></span>"
-                handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
+                handle_generic_action "$item" "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
                 echo "</div>"
                 ;;
             *)
@@ -560,6 +560,8 @@ handle_generic()
 
 handle_generic_action()
 {
+    target_val=$(html_escape "$1")
+    shift
     for action_cfg in "$@";
     do
         act_prefix="${action_cfg%%:*}"
@@ -569,7 +571,7 @@ handle_generic_action()
 
         echo "  <form action='$PROGNAME?browser&mode=$mode&action=${act_prefix}' method='POST' class='inline'>"
         echo "      <button type='submit' class='${act_class:-btn-compact}' title='${act_prefix}'>${act_emoji}</button>"
-        echo "      <input type='hidden' name='item' value='${item}'>"
+        echo "      <input type='hidden' name='item' value='${target_val}'>"
         echo "  </form>"
     done
 }
