@@ -312,6 +312,31 @@ handle_action()
     return 0
 }
 
+html_escape()
+{
+    printf '%s' "$1" | sed \
+        -e 's/&/\&amp;/g' \
+        -e 's/</\&lt;/g' \
+        -e 's/>/\&gt;/g' \
+        -e 's/"/\&quot;/g' \
+        -e "s/'/\&#39;/g"
+}
+
+url_encode()
+{
+    printf '%s' "$1" | awk '
+    BEGIN {
+        for (i = 0; i < 256; i++) ord[sprintf("%c", i)] = i
+    }
+    {
+        for (i = 1; i <= length($0); i++) {
+            c = substr($0, i, 1)
+            if (c ~ /[A-Za-z0-9._~\/-]/) printf "%s", c
+            else printf "%%%02X", ord[c]
+        }
+    }'
+}
+
 validate_query()
 {
     case "$1" in
@@ -371,13 +396,15 @@ handle_listing()
     for item in "." ".." "$RESOLVED_PATH"/*
     do
         name=$(basename "${item}")
-        enc_dir=$(printf '%s/%s' "$REQ_DIR" "$name" | tr -s '/' | sed 's/ /%20/g')
+        enc_dir=$(url_encode "$(printf '%s/%s' "$REQ_DIR" "$name" | tr -s '/')")
         case "$name" in .) ;; ..) ;; .*) continue ;; esac
         # Handle subdirectories
         if [ -d "$item" ]; then
             name=$(basename "${item}")
+            safe_name=$(html_escape "$name")
+            safe_item=$(html_escape "$item")
             echo "<div class='row dir-row'>"
-            echo "<span class='dir-name'><a href='$PROGNAME?browser&mode=media&dir=${enc_dir}' class='folder-link'>📁 ${name}/</a></span>"
+            echo "<span class='dir-name'><a href='$PROGNAME?browser&mode=media&dir=${enc_dir}' class='folder-link'>📁 ${safe_name}/</a></span>"
             handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
             echo "</div>"
         fi
@@ -392,18 +419,20 @@ handle_listing()
         case "$name" in .) ;; ..) ;; .*) continue ;; esac
         # Handle files: audio / non-audio
         if [ -f "$item" ]; then
-            media_file="${MEDIA_URL}${item##"$MEDIA_ROOT"}"
+            item="${MEDIA_URL}${item##"$MEDIA_ROOT"}"
+            safe_name=$(html_escape "$name")
+            safe_item=$(html_escape "$item")
             case "$name" in
             *.mp3|*.flac|*.m4a|*.ogg|*.opus|*.wav|*.mp4|*.mkv|*.webm|*webp)
                 echo "<div class='row file-row'>"
-                echo "<span class='file-name'><a href='${media_file}'>🎵${name}</a></span>"
+                echo "<span class='file-name'><a href='${safe_item}'>🎵${safe_name}</a></span>"
                 handle_generic_action "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
                 echo "</div>"
                 ;;
             *)
                 echo "
                 <div class='row file-row'>
-                    <span class='file-name'><a href='${media_file}'>📄${name}</a></span>
+                    <span class='file-name'><a href='${safe_item}'>📄${safe_name}</a></span>
                 </div>"
                 ;;
             esac
@@ -513,13 +542,14 @@ handle_generic()
         if (curr != "" && curr != "ANSI_CURR" && index($0, curr) > 0) {
             row_cls = row_cls " itemlist-current"
         }
+
         esc = $0
-        gsub(/\x27/, "\\&#39;", esc)
-        printf "<div class=\x27%s\x27>\n  <span class=\x27file-name\x27> 📝 %s </span>\n", row_cls, $0
+        gsub(/&/, "\\&amp;", esc); gsub(/</, "\\&lt;", esc); gsub(/>/, "\\&gt;", esc); gsub(/"/, "\\&quot;", esc)
+        printf "<div class=\"%s\">\n  <span class=\"file-name\"> 📝 %s </span>\n", row_cls, esc
         for (i = 1; i <= n; i++) {
-            printf "  <form action=\x27%s?browser&mode=%s&action=%s\x27 method=\x27POST\x27 class=\x27inline\x27>\n", prog, mode, p_pref[i]
-            printf "    <button type=\x27submit\x27 class=\x27%s\x27 title=\x27%s\x27>%s</button>\n", p_cls[i], p_pref[i], p_icon[i]
-            printf "    <input type=\x27hidden\x27 name=\x27item\x27 value=\x27%s\x27>\n", esc
+            printf "  <form action=\"%s?browser&mode=%s&action=%s\" method=\"POST\" class=\"inline\">\n", prog, mode, p_pref[i]
+            printf "    <button type=\"submit\" class=\"%s\" title=\"%s\">%s</button>\n", p_cls[i], p_pref[i], p_icon[i]
+            printf "    <input type=\"hidden\" name=\"item\" value=\"%s\">\n", esc
             printf "  </form>\n"
         }
         print "</div>"
@@ -527,7 +557,6 @@ handle_generic()
 
     html_body_close
 }
-
 
 handle_generic_action()
 {
