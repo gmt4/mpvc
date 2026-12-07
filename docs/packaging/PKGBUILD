@@ -1,0 +1,33 @@
+pkgname=mpvc-gmt4-git
+pkgver=2.0
+pkgrel=1
+pkgdesc="Minimalist mpc-like CLI and TUI/Web controller for mpv (gmt4 fork)"
+arch=('any')
+url="https://github.com/gmt4/mpvc"
+license=('MIT' 'GPL-2.0-or-later')
+depends=('sh' 'mpv' 'socat' 'awk')
+optdepends=(
+  'fzf: fuzzy media search and streaming (mpvc-fzf)'
+  'yt-dlp: YouTube search and streaming'
+  'jq: radio feeds and metadata parsing'
+  'curl: remote streams and installer'
+  'python: HTTP server for mpvc-web'
+)
+makedepends=('git')
+provides=('mpvc')
+conflicts=('mpvc')
+source=("git+https://github.com/gmt4/mpvc")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd mpvc
+  git describe --long --tags 2>/dev/null | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' || echo 2.0
+}
+
+package() {
+  cd mpvc
+  install -Dm755 mpvc extras/mpvc-* -t "$pkgdir/usr/bin/"
+  install -Dm644 docs/man/man1/*.1 -t "$pkgdir/usr/share/man/man1/"
+  install -Dm644 docs/config/* -t "$pkgdir/usr/share/doc/mpvc/config/"
+  install -Dm644 LICENSE.md -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
