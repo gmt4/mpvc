@@ -19,7 +19,11 @@ SYNOPSIS
     usage: mpvc-installer args # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
       quickstart     : QuickStart Install for first-time users
       quickstart-rm  : QuickStart Removal for first-time users
+      quickstart-ln  : QuickStart Symlink for first-time users
+      quickstart-ck  : QuickStart Checks  for first-time users
+      quickstart-up  : QuickStart Upgrade for first-time users
 
+      upgrade        : Upgrade installed user-space files (alias for quickstart)
       check-update   : Check for updates
       check-reqs     : Check for required packages
       config         : Fetch mpvc config
@@ -60,6 +64,9 @@ quickstart-ln
 
 quickstart-ck
 : Verify an existing installation by checking config and socket permissions (`640`/`600`), `$PATH` configuration, terminal color support, and installed script availability in `BINDIR`.
+
+upgrade
+: Upgrade installed scripts, manpages, and completions in user-space (alias for `quickstart`).
 
 check-update
 : Query the remote upstream Git repository to discover available software updates.
@@ -146,6 +153,10 @@ Perform a fully automated, standalone setup tracking standard user folder limits
 Completely purge and clean up environment trails introduced via the quickstart interface:
 
     mpvc-installer quickstart-rm
+
+Upgrade an existing user-space installation:
+
+    mpvc-installer upgrade
 
 Verify an existing installation's permissions, `$PATH`, and installed binaries at any time:
 
