@@ -16,7 +16,7 @@ mpvc-installer - Automated deployment, updates, and configuration manager for mp
 SYNOPSIS
 ========
 
-    usage: mpvc-installer args # @version v1.9 (c) gmt4 https://github.com/gmt4/mpvc
+    usage: mpvc-installer args # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
       quickstart     : QuickStart Install for first-time users
       quickstart-rm  : QuickStart Removal for first-time users
 

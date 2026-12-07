@@ -16,7 +16,7 @@ mpvc-tui - Terminal User Interface for displaying the MPV playlist and playback
 SYNOPSIS
 ========
 
-    usage: mpvc-tui opts # @version v1.9 (c) gmt4 https://github.com/gmt4/mpvc
+    usage: mpvc-tui opts # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
      -d|dir         : Set the WD to the media directory given as argument
      -h|help        : This help you are reading
      -H|history     : Starts the mpvc-tui history
