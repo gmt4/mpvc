@@ -2,7 +2,7 @@
 title: mpvc.conf
 section: 5
 date: April 2026
-version: v1.9
+version: v2.0
 manual: File Formats and Configurations
 layout: default
 last_modified_date: 2026-09-26

@@ -1,11 +1,11 @@
 ---
 title: mpvc-equalizer(1)
 section: 1
-version: v1.9
-date: April, 2026
+version: v2.0
+date: December, 2026
 manual: User Commands
 layout: default
-last_modified_date: 2026-09-26
+last_modified_date: 2026-12-07
 ---
 
 NAME
