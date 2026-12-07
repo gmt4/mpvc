@@ -190,7 +190,7 @@ mpvcfzf_invid_play()
 mpvcfzf_invid_search()
 {
     url_opts="${url_opts:-sort=relevance}" # sort={relevance,views,date} type={all,video,channel,playlist,...}
-    url_query="q=$(for f in $@; do printf "%s+" "$f"; done)"
+    url_query="q=$(for f in "$@"; do printf "%s+" "$f"; done)"
     url_search="${MPVC_FZF_INVID_URL}/search?$url_query&$url_opts"
 
     mpvcfzf_curlsearch "$url_search&page=1" "$url_search&page=2"
@@ -575,7 +575,7 @@ mpvcfzf_urlget()
 
 mpvcfzf_urlbrowser()
 {
-    url="${@:-https://localhost:8443/ytdl-archive/}"
+    url="${*:-https://localhost:8443/ytdl-archive/}"
     mpvcfzf_urlget $url | mpvcfzf_preview --prompt="(urlbrowse) "
 }
 
@@ -867,7 +867,7 @@ main()
         -q|quality)             shift; mpvcfzf_quality; return ;;
         -r|explorer)            shift; mpvcfzf_local_play "$MPVC_YTDL_OUTPUT" "$@"; return ;;
         -R|Explorer)            shift; mpvcfzf_local_search "$MPVC_YTDL_OUTPUT" "$@"; return ;;
-        -s|search)              shift; mpvcfzf_invid_search "$arg1"; return;;
+        -s|search)              shift; mpvcfzf_invid_search "$@"; return ;;
         -S|socket)              shift; export MPVC_SOCKET="${1:-}"; shift ;;
        -SS|socklist)            shift; mpvcfzf_socklist $arg1; return ;;
         -t|thumbnail)           shift; mpvcfzf_thumb_url "$arg1"; return ;;
