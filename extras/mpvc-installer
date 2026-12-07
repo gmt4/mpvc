@@ -7,6 +7,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
+
 PROGNAME=${0##*/}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
@@ -422,9 +423,13 @@ mpvc_quickstart_checks()
     mpvc_socket="$MPVC_CONFIG_DIR/mpvsocket0"
 
     # check config & socket perms
-    chmod "640" "$mpvc_config";
-    mpvc_check_user_perms "$mpvc_config" "640";
-    mpvc_check_user_perms "$mpvc_socket" "600"
+    if [ -f "$mpvc_config" ]; then
+        chmod "640" "$mpvc_config"
+        mpvc_check_user_perms "$mpvc_config" "640"
+    fi
+    if [ -S "$mpvc_socket" ]; then
+        mpvc_check_user_perms "$mpvc_socket" "600"
+    fi
 
     case ":$PATH:" in
         *:"${BINDIR%/}":*)
@@ -539,6 +544,7 @@ usage()
 usage: $PROGNAME args # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   quickstart     : QuickStart Install for first-time users
   quickstart-rm  : QuickStart Removal for first-time users
+  quickstart-ck  : QuickStart Checks  for first-time users
 
   check-update   : Check for updates
   check-reqs     : Check for required packages
