@@ -141,7 +141,7 @@ yt_flat_query()
     cfg_arg=""; [ -f "$MPVC_YTDL_CONFIG" ] && cfg_arg="--config-location=$MPVC_YTDL_CONFIG"
     printf '%s\n' "$1"
     "$MPVC_YTDL_BIN" $cfg_arg --flat-playlist --no-warnings --ignore-errors \
-        --print "https://youtu.be %(view_count|0)s %(duration_string|0:00)s %(title)s" "$1"
+        --print "https://youtu.be/%(id)s %(view_count|0)s %(duration_string|0:00)s %(title)s" "$1"
 }
 
 mpvcfzf_invid_search()
