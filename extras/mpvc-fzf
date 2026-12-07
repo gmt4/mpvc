@@ -48,6 +48,7 @@ mpvcfzf_defaults()
 #    : "${MPVC_FZF_CURLOPTS:=--config $MPVC_CURL_CONFIG}"
     : "${MPVC_FZF_CURLOPTS:=-fsSL -A Mozilla/5.0 --retry 1}"
     : "${MPVC_FZF_IMGVIEWER:=lsix}"
+    : "${MPVC_FZF_SEARCH_COUNT:=20}"
 
     : "${MPVC_FZF_SOMAFM_FILE:=$MPVC_CONFIG_DIR/feeds/somafm-channels.json}"
     : "${MPVC_FZF_RP_FILE:=$MPVC_CONFIG_DIR/feeds/radioparadise-channels.json}"
@@ -111,61 +112,9 @@ mpvcfzf_getvideo_id()
     echo "${1##*/}"
 }
 
-mpvcfzf_cparse()
-{
-    awk \
-        -v video=$MPVC_FZF_PARSE_VIDEO \
-        -v channel=$MPVC_FZF_PARSE_CHANNEL \
-        -v playlist=$MPVC_FZF_PARSE_PLAYLIST \
-        '
-        /^.*<p dir="auto">/ {
-            l=$0; gsub("^.*<p dir=\"auto\">","", l); gsub("</p>.*$","", l); vtitle=l
-        }
-        /<p class="video-data" dir="auto">/ {
-            gsub("^ *<p class=\"video-data\" dir=\"auto\">",""); gsub(" views",""); gsub("</p>",""); shared=$0
-        }
-        /^ *<p class="length">/ {
-            gsub("^ *<p class=\"length\">",""); gsub("</p>",""); vlength=$0
-        }
-        /^ *<p class="channel-name" dir="auto">@.*/ {
-            l=$0; gsub("^.*@","@", l); gsub("</p>.*$","", l); vchannel=l
-        }
-
-        /^ *<a title="Audio mode/ {
-            gsub("^ *<a title=\"Audio mode\" href=\"",""); gsub("\">","");
-            gsub("/watch\\?v=", "https://yewtu.be/"); gsub("&listen=1","");
-            if (video)
-                printf "%s %4s %7s %s\n", $0, shared, vlength, vtitle
-        }
-
-        /^ *<a href="\/playlist/ {
-            gsub("^ *<a href=\"",""); gsub("\">.*","");
-            gsub("/playlist", "https://yewtu.be/playlist");
-            if (playlist)
-                printf "%s %7s %s\n", $0, vlength, vtitle
-        }
-
-        /^ *<a href="\/channel/ {
-            gsub("^ *<a href=\"",""); gsub("\">.*","");
-            gsub("/channel", "https://yewtu.be/channel");
-            if (channel)
-                printf "%s %7s %s\n", $0, vlength, vchannel
-        }
-
-        END {
-            if (NR == 0)
-            {
-                print "Error: No results found, maybe yewtu.be is down, try switching to a different instance with:"
-                print "       MPVC_FZF_INVID_URL=https://invidious.projectsegfau.lt mpvc-fzf"
-            }
-        }
-    '
-}
-
 mpvcfzf_curlsearch()
 {
-    echo "$@"
-    mpvcfzf_curl "$@" | mpvcfzf_cparse
+    yt_flat_query "$1"
 }
 
 mpvcfzf_curlsearch_play()
@@ -182,66 +131,26 @@ mpvcfzf_invid_search_once()
 
 mpvcfzf_invid_play()
 {
-    mpvcfzf_invid_search "$1" |
+    mpvcfzf_invid_search "$@" |
         mpvcfzf_preview --prompt="(youtube) " |
-            mpvcfzf_awk 1
+        mpvcfzf_awk 1
+}
+
+yt_flat_query()
+{
+    cfg_arg=""; [ -f "$MPVC_YTDL_CONFIG" ] && cfg_arg="--config-location=$MPVC_YTDL_CONFIG"
+    printf '%s\n' "$1"
+    "$MPVC_YTDL_BIN" $cfg_arg --flat-playlist --no-warnings --ignore-errors \
+        --print "https://youtu.be %(view_count|0)s %(duration_string|0:00)s %(title)s" "$1"
 }
 
 mpvcfzf_invid_search()
 {
-    url_opts="${url_opts:-sort=relevance}" # sort={relevance,views,date} type={all,video,channel,playlist,...}
-    url_query="q=$(for f in "$@"; do printf "%s+" "$f"; done)"
-    url_search="${MPVC_FZF_INVID_URL}/search?$url_query&$url_opts"
-
-    mpvcfzf_curlsearch "$url_search&page=1" "$url_search&page=2"
-}
-
-mpvcfzf_related_search()
-{
-    id=${1:-$(mpvc get filename)}
-    id=$(mpvcfzf_getvideo_id "$id")
-    output=$(mpvcfzf_curl "${MPVC_FZF_INVID_URL}/watch?v=$id")
-    echo "$output" |
-        awk '
-            /<div class="video-card-row">/ { c++; next }
-            c && c-- {
-                sub("^ *<a href=\"/watch\\?v=","https://yewtu.be/");
-                sub("&listen=false\"><p dir=\"auto\">"," ");
-                sub("</p></a>$","");
-                print $0
-            }'
-}
-
-mpvcfzf_related_play()
-{
-    mpvcfzf_related_search "$1" |
-        mpvcfzf_preview --prompt="(similar) " |
-            mpvcfzf_awk 1
-}
-
-mpvcfzf_related_once()
-{
-    title=$(echo "${1:-$(mpvc get media-title)}" | mpvcfzf_alnum)
-    mpvcfzf_related_search "$(MPVC_FZF_PARSE_PLAYLIST=0 mpvcfzf_invid_search_once "$title" | mpvcfzf_awk 1)"
-
-}
-
-mpvcfzf_lyrics()
-{
-    id=${1:-$(mpvc get filename)}
-    id=$(mpvcfzf_getvideo_id "$id")
-    output=$(mpvc metadata | jq -j .data.ytdl_description)
-    if [ -z "$output" ] || [ "$output" = "null" ]; then
-        output=$(mpvcfzf_curl "${MPVC_FZF_INVID_URL}/redirect?referer=/watch?v=$id")
+    if [ ! -x "$MPVC_YTDL_BIN" ]; then
+        mpvcfzf_warn "$PROGNAME: Error: yt-dlp not found (required for YouTube search)"
+        return 1
     fi
-    echo "$output" |
-        awk -v id="$id" '
-            c==0 && /<meta name="description"/  {c=1}
-            c<=1 && /[Ll][Yy][Rr][Ii][Cc][Ss]/  {c=2}
-            c==2 && /<meta name="keywords"/     {c=0;exit}
-            c==2                                {print}
-            END                                 {if (c==1) print "Lyrics: No lyrics found for",id}
-        '
+    yt_flat_query "ytsearch${MPVC_FZF_SEARCH_COUNT}:$*"
 }
 
 mpvcfzf_lyrics_ddg()
@@ -392,15 +301,6 @@ mpvcfzf_thumb_tr()
 mpvcfzf_thumb_preview()
 {
     $MPVC_FZF_IMGVIEWER "$(mpvcfzf_thumb_cache "$@")"
-}
-
-mpvcfzf_nextvideo()
-{
-    id=$(mpvcfzf_getvideo_id "$1")
-    output=$(mpvcfzf_curl "${MPVC_FZF_INVID_URL}/watch?v=$id")
-    next_video=$(echo "$output" | awk '/next_video/ {gsub("[\",]",""); print $2}')
-    next_url="${MPVC_FZF_INVID_URL}/$next_video"
-    echo "$next_url"
 }
 
 mpvcfzf_icache_output() { mpvcfzf_icache_ytdlro | jq -r ".data.output"; }
@@ -802,9 +702,6 @@ usage: $PROGNAME opts # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   -u|url        : Search the given YT URL (supports vids,channels,playlist feeds)
   -U|Url        : Search & play the given YT URL
   -x|launch     : Starts $PROGNAME in a new $MPVC_TERM (config \$MPVC_TERM) [combine -x with other opts]
-  -y|related    : Search related media on Invidious
-  -Y|Related    : Search & play related media using Invidious
-  -z|relatedo   : Search current media-title on Invidious and return related media
   -v|version    : Return the $PROGNAME version.
 
     (--)now     : Return a shareable URL to the "now listening" playlist
@@ -850,24 +747,22 @@ main()
         -g|fetch)               shift; mpvcfzf_fetch "$@"; return $?;;
         -G|Fetch)               shift; mpvcfzf_fetch "$(mpvcfzf_invid_play "$@")"; return $?;;
         -h|help)                shift; mpvcfzf_usage; return $?;;
-        -i|lyrics)              shift; mpvcfzf_lyrics "$arg1"; return $?;;
         -I|Lyrics)              shift; mpvcfzf_lyrics_ddg; return $?;;
         -k|dplay)               shift; mpvcfzf_ddg_play "$arg1"; return $?;;
         -K|dsearch)             shift; mpvcfzf_ddg "$arg1"; return $?;;
         -l|local)               shift; mpvcfzf_local_play "${@:-.}"; return $?;;
         -L|localfind)           shift; mpvcfzf_localfind "${@:-.}"; return $?;;
-        -n|next)                shift; mpvcfzf_nextvideo "$arg1"; return $?;;
 
-        -o|osearch)             shift; mpvcfzf_invid_search_once "$arg1" ;; # lucky
-        -O|Osearch)             shift; mpvcfzf_invid_search_once "$arg1" | mpvcfzf_awk 1 | mpvc load ;; # lucky
+        -o|osearch)             shift; mpvcfzf_invid_search_once "$@" ;; # lucky
+        -O|Osearch)             shift; mpvcfzf_invid_search_once "$@" | mpvcfzf_awk 1 | mpvc load ;; # lucky
+        -p|splay)               shift; mpvcfzf_invid_play "$@" | mpvc load; return ;;
+        -P|Splay)               shift; mpvcfzf_invid_play "$@" | mpvc loadc; return ;;
+        -s|search)              shift; mpvcfzf_invid_search "$@"; return ;;
         -OO)                    shift; mpvcfzf_icache_output_dir ;;
 
-        -p|splay)               shift; mpvcfzf_invid_play "$arg1" | mpvc load; return ;;
-        -P|Splay)               shift; mpvcfzf_invid_play "$arg1" | mpvc loadc; return ;;
         -q|quality)             shift; mpvcfzf_quality; return ;;
         -r|explorer)            shift; mpvcfzf_local_play "$MPVC_YTDL_OUTPUT" "$@"; return ;;
         -R|Explorer)            shift; mpvcfzf_local_search "$MPVC_YTDL_OUTPUT" "$@"; return ;;
-        -s|search)              shift; mpvcfzf_invid_search "$@"; return ;;
         -S|socket)              shift; export MPVC_SOCKET="${1:-}"; shift ;;
        -SS|socklist)            shift; mpvcfzf_socklist $arg1; return ;;
         -t|thumbnail)           shift; mpvcfzf_thumb_url "$arg1"; return ;;
@@ -876,9 +771,6 @@ main()
         -u|url)                 shift; mpvcfzf_curlsearch_play "$arg1"; return ;;
         -U|Url)                 shift; mpvcfzf_curlsearch "$arg1"; return ;;
         -x|launch)              shift; mpvcfzf_launch_term "$@"; exit ;;
-        -y|related)             shift; mpvcfzf_related_search "$arg1"; return ;;
-        -Y|Related)             shift; mpvcfzf_related_play "$arg1"; return ;;
-        -z|relatedo)            shift; mpvcfzf_related_once "$arg1"; return ;;
         -v|version)             shift; mpvcfzf_version; return ;;
 
         --now|now)              shift; mpvcfzf_now "${1:-}"; return ;;
