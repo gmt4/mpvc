@@ -16,7 +16,7 @@ An elegant, lightweight, mpc-like command-line and web controller for the mpv me
 ## ⚡ Installation
 
 The `mpvc-installer` quickstart automated install runs strictly in user-space (no sudo/root access).
-To verify your setup anytime run `mpvc-installer quickstart-ck`, or run `mpvc-installer quickstart-rm` to remove it cleanly.
+To verify your setup anytime run `mpvc-installer quickstart-ck`, or run `mpvc-installer quickstart-rm` to remove it cleanly (source [mpvc-installer(1)](https://gmt4.github.io/mpvc/man/man1/mpvc-installer.html)).
 
 ```bash
 curl -fsSLO https://github.com/gmt4/mpvc/raw/master/extras/mpvc-installer;
