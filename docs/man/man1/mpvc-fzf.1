@@ -1,18 +1,4 @@
 .\"
-.\" Define V font for inline verbatim, using C font in formats
-.\" that render this, and otherwise B font.
-.ie "\f[CB]x\f[]"x" \{\
-. ftr V B
-. ftr VI BI
-. ftr VB B
-. ftr VBI BI
-.\}
-.el \{\
-. ftr V CR
-. ftr VI CI
-. ftr VB CB
-. ftr VBI CBI
-.\}
 .TH "mpvc-fzf" "1" "April, 2026" "" ""
 .hy
 .SH NAME
@@ -84,122 +70,122 @@ selection, equalizer management, and playlist manipulation.
 .SH OPTIONS
 .SS Search and Playback
 .TP
-\f[V]-p\f[R], \f[V]--splay\f[R]
+\f[B]\f[CB]-p\f[B]\f[R], \f[B]\f[CB]--splay\f[B]\f[R]
 Search and play media on Invidious.
 .TP
-\f[V]-s\f[R], \f[V]--search\f[R]
+\f[B]\f[CB]-s\f[B]\f[R], \f[B]\f[CB]--search\f[B]\f[R]
 Search for media on Invidious without auto-playing.
 .TP
-\f[V]-U\f[R], \f[V]--Url\f[R]
+\f[B]\f[CB]-U\f[B]\f[R], \f[B]\f[CB]--Url\f[B]\f[R]
 Search and play from a given YouTube URL.
 .TP
-\f[V]-u\f[R], \f[V]--url\f[R]
+\f[B]\f[CB]-u\f[B]\f[R], \f[B]\f[CB]--url\f[B]\f[R]
 Search a given YouTube URL (videos, channels, playlists).
 .TP
-\f[V]-l\f[R], \f[V]--local PATH\f[R]
+\f[B]\f[CB]-l\f[B]\f[R], \f[B]\f[CB]--local PATH\f[B]\f[R]
 Search and play local media at the specified path.
 .TP
-\f[V]-k\f[R], \f[V]--dplay\f[R]
+\f[B]\f[CB]-k\f[B]\f[R], \f[B]\f[CB]--dplay\f[B]\f[R]
 Search and play videos from DuckDuckGo.
 .TP
-\f[V]-K\f[R], \f[V]--dsearch\f[R]
+\f[B]\f[CB]-K\f[B]\f[R], \f[B]\f[CB]--dsearch\f[B]\f[R]
 Search DuckDuckGo videos without auto-playing.
 .TP
-\f[V]-y\f[R], \f[V]--related\f[R]
+\f[B]\f[CB]-y\f[B]\f[R], \f[B]\f[CB]--related\f[B]\f[R]
 Search for related media on Invidious based on current selection.
 .TP
-\f[V]-Y\f[R], \f[V]--Related\f[R]
+\f[B]\f[CB]-Y\f[B]\f[R], \f[B]\f[CB]--Related\f[B]\f[R]
 Search and play related media on Invidious.
 .TP
-\f[V]-z\f[R], \f[V]--relatedo\f[R]
+\f[B]\f[CB]-z\f[B]\f[R], \f[B]\f[CB]--relatedo\f[B]\f[R]
 Search currently playing media on Invidious for related videos.
 .SS Download and Fetch
 .TP
-\f[V]-g\f[R], \f[V]--fetch\f[R]
+\f[B]\f[CB]-g\f[B]\f[R], \f[B]\f[CB]--fetch\f[B]\f[R]
 Fetch a YouTube URL and store locally.
 .TP
-\f[V]-G\f[R], \f[V]--Fetch\f[R]
+\f[B]\f[CB]-G\f[B]\f[R], \f[B]\f[CB]--Fetch\f[B]\f[R]
 Search Invidious, fetch the media, and store locally.
 .TP
-\f[V]-C\f[R], \f[V]--cache\f[R]
+\f[B]\f[CB]-C\f[B]\f[R], \f[B]\f[CB]--cache\f[B]\f[R]
 Search cache by URL for remote media.
 .TP
-\f[V]-r\f[R], \f[V]--explorer\f[R]
+\f[B]\f[CB]-r\f[B]\f[R], \f[B]\f[CB]--explorer\f[B]\f[R]
 Shortcut to search ytdl-archive directory.
 .TP
-\f[V]-b\f[R], \f[V]--browse\f[R]
+\f[B]\f[CB]-b\f[B]\f[R], \f[B]\f[CB]--browse\f[B]\f[R]
 Manage ytdl-archive URL collections.
 .SS Playlist and Media Management
 .TP
-\f[V]-f\f[R], \f[V]--playlist\f[R]
+\f[B]\f[CB]-f\f[B]\f[R], \f[B]\f[CB]--playlist\f[B]\f[R]
 Manage the current mpv playlist interactively with fzf.
 .TP
-\f[V]-a\f[R], \f[V]--stash\f[R]
+\f[B]\f[CB]-a\f[B]\f[R], \f[B]\f[CB]--stash\f[B]\f[R]
 Manage mpvc stashes (saved playlists or media collections).
 .TP
-\f[V]-c\f[R], \f[V]--chapters\f[R]
+\f[B]\f[CB]-c\f[B]\f[R], \f[B]\f[CB]--chapters\f[B]\f[R]
 Manage mpv chapter list interactively.
 .TP
-\f[V]-e\f[R], \f[V]--eqz\f[R]
+\f[B]\f[CB]-e\f[B]\f[R], \f[B]\f[CB]--eqz\f[B]\f[R]
 Manage equalizer settings with preset selection.
 .TP
-\f[V]-q\f[R], \f[V]--quality\f[R]
+\f[B]\f[CB]-q\f[B]\f[R], \f[B]\f[CB]--quality\f[B]\f[R]
 Select and change video quality for playback.
 .SS Metadata and Information
 .TP
-\f[V]-i\f[R], \f[V]--lyrics\f[R]
+\f[B]\f[CB]-i\f[B]\f[R], \f[B]\f[CB]--lyrics\f[B]\f[R]
 Search media lyrics on Invidious.
 .TP
-\f[V]-I\f[R], \f[V]--Lyrics\f[R]
+\f[B]\f[CB]-I\f[B]\f[R], \f[B]\f[CB]--Lyrics\f[B]\f[R]
 Search media lyrics on DuckDuckGo.
 .TP
-\f[V]-t\f[R], \f[V]--thumbnail\f[R]
+\f[B]\f[CB]-t\f[B]\f[R], \f[B]\f[CB]--thumbnail\f[B]\f[R]
 Retrieve thumbnail URL from media metadata.
 .TP
-\f[V]-T\f[R], \f[V]--Thumbnail\f[R]
+\f[B]\f[CB]-T\f[B]\f[R], \f[B]\f[CB]--Thumbnail\f[B]\f[R]
 Display thumbnail image from metadata.
 .SS Radio and Streaming Services
 .TP
-\f[V]--now\f[R], \f[V]now\f[R],
+\f[B]\f[CB]--now\f[B]\f[R], \f[B]\f[CB]now\f[B]\f[R],
 Return shareable \[dq]now listening\[dq] playlist with current media
 information.
 .TP
-\f[V]--lofi\f[R], \f[V]lofi\f[R]
+\f[B]\f[CB]--lofi\f[B]\f[R], \f[B]\f[CB]lofi\f[B]\f[R]
 Search and play Lo-Fi music channels.
 .TP
-\f[V]--somafm\f[R], \f[V]somafm\f[R]
+\f[B]\f[CB]--somafm\f[B]\f[R], \f[B]\f[CB]somafm\f[B]\f[R]
 Search and play SomaFM streaming channels.
 .TP
-\f[V]--rapi\f[R], \f[V]rapi\f[R]
+\f[B]\f[CB]--rapi\f[B]\f[R], \f[B]\f[CB]rapi\f[B]\f[R]
 Search and play stations from Radio Browser API.
 .TP
-\f[V]--ntsr\f[R], \f[V]ntsr\f[R]
+\f[B]\f[CB]--ntsr\f[B]\f[R], \f[B]\f[CB]ntsr\f[B]\f[R]
 Search and play stations from NTS Radio API.
 .TP
-\f[V]--custom\f[R], \f[V]custom\f[R]
+\f[B]\f[CB]--custom\f[B]\f[R], \f[B]\f[CB]custom\f[B]\f[R]
 Search and play custom media feeds.
 .TP
-\f[V]custom-gen\f[R], \f[V]custom-gen\f[R]
+\f[B]\f[CB]custom-gen\f[B]\f[R], \f[B]\f[CB]custom-gen\f[B]\f[R]
 Generate a custom feeds template for configuration.
 .TP
-\f[V]invid-list\f[R]
+\f[B]\f[CB]invid-list\f[B]\f[R]
 List available Invidious instances.
 .SS Socket and Display Options
 .TP
-\f[V]-S\f[R], \f[V]--socket SOCKET\f[R]
+\f[B]\f[CB]-S\f[B]\f[R], \f[B]\f[CB]--socket SOCKET\f[B]\f[R]
 Set the path to the mpv Unix socket for communication.
 .TP
-\f[V]-SS\f[R], \f[V]--socklist\f[R]
+\f[B]\f[CB]-SS\f[B]\f[R], \f[B]\f[CB]--socklist\f[B]\f[R]
 Select and set mpv socket from available sockets.
 .TP
-\f[V]-x\f[R], \f[V]--launch\f[R]
+\f[B]\f[CB]-x\f[B]\f[R], \f[B]\f[CB]--launch\f[B]\f[R]
 Start mpvc-fzf in a new xterm window.
 Information
 .TP
-\f[V]-v\f[R], \f[V]--version\f[R]
+\f[B]\f[CB]-v\f[B]\f[R], \f[B]\f[CB]--version\f[B]\f[R]
 Display mpvc-fzf version information.
 .TP
-\f[V]-h\f[R], \f[V]--help\f[R]
+\f[B]\f[CB]-h\f[B]\f[R], \f[B]\f[CB]--help\f[B]\f[R]
 Display help message with usage information.
 .SH EXAMPLES
 .PP

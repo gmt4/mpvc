@@ -55,6 +55,12 @@ quickstart
 quickstart-rm
 : Cleanup the installation performed by the quickstart routine.
 
+quickstart-ln
+: Automated symlink-based setup from a local repository clone into `BINDIR` (`PREFIX=$HOME`).
+
+quickstart-ck
+: Verify an existing installation by checking config and socket permissions (`640`/`600`), `$PATH` configuration, terminal color support, and installed script availability in `BINDIR`.
+
 check-update
 : Query the remote upstream Git repository to discover available software updates.
 
@@ -140,6 +146,10 @@ Perform a fully automated, standalone setup tracking standard user folder limits
 Completely purge and clean up environment trails introduced via the quickstart interface:
 
     mpvc-installer quickstart-rm
+
+Verify an existing installation's permissions, `$PATH`, and installed binaries at any time:
+
+    mpvc-installer quickstart-ck
 
 Audit your current install for required tools/versions (such as socat or awk):
 
