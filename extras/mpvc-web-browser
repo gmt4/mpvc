@@ -312,6 +312,13 @@ handle_action()
     return 0
 }
 
+validate_query() {
+    case "$1" in
+        ''|-*|*[!A-Za-z0-9\ ._+-]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
 validate_number_item()
 {
     case "$1" in
@@ -414,6 +421,7 @@ handle_listing()
 handle_beets()
 {
     filter=$(gup 'filter=[^&]*' "$QUERY_STRING")
+    validate_query "$filter" || return 1
     handle_generic "beet ls -p -- ${filter}" "" "playlist-now1:▶️:btn-compact" "playlist-add1:➕:btn-compact"
 }
 
@@ -446,6 +454,7 @@ handle_feeds()
 handle_yewtube()
 {
     filter=$(gup 'filter=[^&]*' "$QUERY_STRING")
+    validate_query "$filter" || return 1
     handle_generic "$MPVC-fzf search $filter" "" "playlist-now1:▶️:btn-compact" "playlist-add1:➕:btn-compact" "playlist-fetch1:📥:btn-compact"
 }
 
