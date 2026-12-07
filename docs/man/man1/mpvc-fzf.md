@@ -44,9 +44,6 @@ SYNOPSIS
       -u|url        : Search the given YT URL (supports vids,channels,playlist feeds)
       -U|Url        : Search & play the given YT URL
       -x|launch     : Starts mpvc-fzf in a new xterm (config $MPVC_TERM) [combine -x with other opts]
-      -y|related    : Search related media on Invidious
-      -Y|Related    : Search & play related media using Invidious
-      -z|relatedo   : Search current media-title on Invidious and return related media
       -v|version    : Return the mpvc-fzf version.
 
         (--)now     : Return a shareable URL to the "now listening" playlist
@@ -95,15 +92,6 @@ Search and Playback
 
 `-K`, `--dsearch`
 : Search DuckDuckGo videos without auto-playing.
-
-`-y`, `--related`
-: Search for related media on Invidious based on current selection.
-
-`-Y`, `--Related`
-: Search and play related media on Invidious.
-
-`-z`, `--relatedo`
-: Search currently playing media on Invidious for related videos.
 
 Download and Fetch
 ------------------
