@@ -450,9 +450,9 @@ handle_listing()
 handle_beets()
 {
     filter=$(gup 'filter=[^&]*' "$QUERY_STRING")
-    if ! validate_query "$filter"; then
-        write_request 400 "Invalid query" "text/plain"
-        return 0
+    if [ -n "$filter" ] && ! validate_query "$filter"; then
+        write_error 400 "Invalid query"
+        return 1
     fi
     handle_generic "beet ls -p -- ${filter}" "" "playlist-now1:▶️:btn-compact" "playlist-add1:➕:btn-compact"
 }
