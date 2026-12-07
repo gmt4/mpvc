@@ -419,20 +419,19 @@ handle_listing()
         case "$name" in .) ;; ..) ;; .*) continue ;; esac
         # Handle files: audio / non-audio
         if [ -f "$item" ]; then
-            item="${MEDIA_URL}${item##"$MEDIA_ROOT"}"
+            enc_url=$(url_encode "${MEDIA_URL}${item##"$MEDIA_ROOT"}")
             safe_name=$(html_escape "$name")
-            safe_item=$(html_escape "$item")
             case "$name" in
-            *.mp3|*.flac|*.m4a|*.ogg|*.opus|*.wav|*.mp4|*.mkv|*.webm|*webp)
+            *.mp3|*.flac|*.m4a|*.ogg|*.opus|*.wav|*.mp4|*.mkv|*.webm|*.webp)
                 echo "<div class='row file-row'>"
-                echo "<span class='file-name'><a href='${safe_item}'>🎵${safe_name}</a></span>"
+                echo "<span class='file-name'><a href='${enc_url}'>🎵${safe_name}</a></span>"
                 handle_generic_action "$item" "playlist-now:▶️:btn-compact" "playlist-add:➕:btn-compact"
                 echo "</div>"
                 ;;
             *)
                 echo "
                 <div class='row file-row'>
-                    <span class='file-name'><a href='${safe_item}'>📄${safe_name}</a></span>
+                    <span class='file-name'><a href='${enc_url}'>📄${safe_name}</a></span>
                 </div>"
                 ;;
             esac
