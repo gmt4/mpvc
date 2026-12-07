@@ -1,11 +1,11 @@
 ---
 title: mpvc-fzf(1)
 section: 1
-version: v1.9
-date: April, 2026
+version: v2.0
+date: December, 2026
 manual: User Commands
 layout: default
-last_modified_date: 2026-09-26
+last_modified_date: 2026-12-07
 ---
 
 NAME
@@ -156,11 +156,20 @@ Radio and Streaming Services
 `--somafm`, `somafm`
 : Search and play SomaFM streaming channels.
 
+--beet , beet
+: Search and play tracks from your local beets(1) music library.
+
+--rp , rp
+: Search and play Radio Paradise streaming channels.
+
 `--rapi`, `rapi`
 : Search and play stations from Radio Browser API.
 
 `--ntsr`, `ntsr`
 : Search and play stations from NTS Radio API.
+
+--feed , feed
+: List cached feed files or search and play from a specified feed.
 
 `--custom`, `custom`
 : Search and play custom media feeds.
