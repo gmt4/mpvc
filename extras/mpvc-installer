@@ -545,8 +545,11 @@ usage()
 usage: $PROGNAME args # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   quickstart     : QuickStart Install for first-time users
   quickstart-rm  : QuickStart Removal for first-time users
+  quickstart-ln  : QuickStart Symlink for first-time users
   quickstart-ck  : QuickStart Checks  for first-time users
+  quickstart-up  : QuickStart Upgrade for first-time users
 
+  upgrade        : Upgrade installed user-space files (alias for quickstart)
   check-update   : Check for updates
   check-reqs     : Check for required packages
   list-reqs      : List for required packages
@@ -578,10 +581,12 @@ main()
 
     case "$1" in
     quickstart)      shift; mpvc_quickstart fetch-user ;;
+    quickstart-up)   shift; mpvc_quickstart fetch-user ;;
     quickstart-ln)   shift; mpvc_quickstart link-user ;;
     quickstart-rm)   shift; mpvc_quickstart_uninstall ;;
     quickstart-ck)   shift; mpvc_quickstart_checks ;;
 
+    upgrade)         shift; mpvc_quickstart fetch-user ;;
     version)         shift; mpvc_version;;
     list-reqs)       shift; mpvc_list_requirements;;
     check-reqs)      shift; mpvc_check_requirements;;
