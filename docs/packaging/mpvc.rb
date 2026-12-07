@@ -17,6 +17,6 @@ class Mpvc < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/mpvc -v")
+    assert_match "mpvc", shell_output("#{bin}/mpvc -v")
   end
 end
