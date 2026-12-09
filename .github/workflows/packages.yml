@@ -21,7 +21,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install Debian build tools
-        run: sudo apt-get update && sudo apt-get install -y debhelper dpkg-dev lintian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lintian
+          sudo apt-get build-dep -y ./docs/packaging
 
       - name: Build and lint DEB package
         run: |
