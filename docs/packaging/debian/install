@@ -1,0 +1,4 @@
+mpvc usr/bin/
+extras/mpvc-fzf usr/bin/
+extras/mpvc-tui usr/bin/
+extras/mpvc-web usr/bin/

@@ -1,0 +1,5 @@
+mpvc (2.0-1) unstable; urgency=medium
+
+  * Initial Debian packaging release.
+
+ -- gmt4 <gmt4@github.com>  Wed, 09 Dec 2026 08:00:00 +0100

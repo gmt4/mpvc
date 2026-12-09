@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	# Pure POSIX shell scripts; no compilation required.
+
+override_dh_auto_test:
+	# Skip tests during package build.
