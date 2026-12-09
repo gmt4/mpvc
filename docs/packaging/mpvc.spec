@@ -4,7 +4,7 @@ Release:        1%{?dist}
 Summary:        An mpc-like CLI and web controller for mpv
 License:        MIT AND GPL-2.0-or-later
 URL:            https://github.com/gmt4/mpvc
-Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/mpvc-%{version}.tar.gz
+Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
 BuildArch:      noarch
 Requires:       mpv
