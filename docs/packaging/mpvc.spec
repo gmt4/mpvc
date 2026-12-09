@@ -1,7 +1,7 @@
 Name:           mpvc
 Version:        %{?_version}%{!?_version:2.0}
 Release:        1%{?dist}
-Summary:        An mpc-like CLI and web controller for mpv
+Summary:        Lightweight CLI and web controller for the mpv media player
 License:        MIT AND GPL-2.0-or-later
 URL:            https://github.com/gmt4/mpvc
 Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
@@ -18,9 +18,9 @@ mpvc is a lightweight, POSIX-compliant shell script controller for the mpv
 media player using Unix sockets.
 
 In addition to core command-line queue and playback controls, this package
-includes companion tools for interactive fzf playlist management (mpvc-fzf),
-a terminal user interface with notifications (mpvc-tui), and a browser-based
-remote interface (mpvc-web).
+includes companion tools for interactive fuzzy-finder playlist management
+(mpvc-fzf), a terminal user interface with notifications (mpvc-tui), and a
+browser-based remote interface (mpvc-web).
 
 %prep
 %autosetup -n %{name}-%{version}
@@ -37,11 +37,11 @@ install -pm 0644 docs/man/man1/*.1 %{buildroot}%{_mandir}/man1/
 
 %files
 %license LICENSE.md extras/LICENSE.md
-%doc README.md docs/README.md docs/FAQ.md
+%doc README.md docs/README.md
 %{_bindir}/mpvc
 %{_bindir}/mpvc-*
 %{_mandir}/man1/*.1*
 
 %changelog
-* Wed Dec 09 2026 gmt4 <gmt4@github.com> - 2.0-1
+* Wed Dec 09 2026 gmt4 <gmt4@github.com> - %{version}-1
 - Initial RPM package release
