@@ -33,6 +33,13 @@ install -Dpm 0755 mpvc %{buildroot}%{_bindir}/mpvc
 install -Dpm 0755 extras/mpvc-fzf %{buildroot}%{_bindir}/mpvc-fzf
 install -Dpm 0755 extras/mpvc-tui %{buildroot}%{_bindir}/mpvc-tui
 install -Dpm 0755 extras/mpvc-web %{buildroot}%{_bindir}/mpvc-web
+install -Dpm 0755 extras/mpvc-web-browser %{buildroot}%{_bindir}/mpvc-web-browser
+install -Dpm 0755 extras/mpvc-web-video %{buildroot}%{_bindir}/mpvc-web-video
+install -Dpm 0755 extras/mpvc-cut %{buildroot}%{_bindir}/mpvc-cut
+install -Dpm 0755 extras/mpvc-mpris %{buildroot}%{_bindir}/mpvc-mpris
+install -Dpm 0755 extras/mpvc-chapter %{buildroot}%{_bindir}/mpvc-chapter
+install -Dpm 0755 extras/mpvc-autopilot %{buildroot}%{_bindir}/mpvc-autopilot
+install -Dpm 0755 extras/mpvc-equalizer %{buildroot}%{_bindir}/mpvc-equalizer
 
 install -d %{buildroot}%{_mandir}/man1
 install -pm 0644 docs/man/man1/*.1 %{buildroot}%{_mandir}/man1/
@@ -44,6 +51,13 @@ install -pm 0644 docs/man/man1/*.1 %{buildroot}%{_mandir}/man1/
 %{_bindir}/mpvc-fzf
 %{_bindir}/mpvc-tui
 %{_bindir}/mpvc-web
+%{_bindir}/mpvc-web-browser
+%{_bindir}/mpvc-web-video
+%{_bindir}/mpvc-cut
+%{_bindir}/mpvc-mpris
+%{_bindir}/mpvc-chapter
+%{_bindir}/mpvc-autopilot
+%{_bindir}/mpvc-equalizer
 %{_mandir}/man1/*.1*
 
 %changelog
