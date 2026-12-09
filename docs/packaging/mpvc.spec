@@ -18,12 +18,13 @@ mpvc is a lightweight, POSIX-compliant shell script controller for the mpv
 media player using Unix sockets.
 
 In addition to core command-line queue and playback controls, this package
-includes companion tools for interactive fuzzy-finder playlist management
-(mpvc-fzf), a terminal user interface with notifications (mpvc-tui), and a
-browser-based remote interface (mpvc-web).
+includes companion tools for interactive fuzzy-finder playlist management,
+a terminal user interface with notifications, and a browser-based remote
+interface.
 
 %prep
 %autosetup -n %{name}-%{version}
+cp -p extras/LICENSE.md LICENSE-extras.md
 
 %build
 # Pure POSIX shell scripts; no compilation required.
@@ -36,8 +37,8 @@ install -d %{buildroot}%{_mandir}/man1
 install -pm 0644 docs/man/man1/*.1 %{buildroot}%{_mandir}/man1/
 
 %files
-%license LICENSE.md extras/LICENSE.md
-%doc README.md docs/README.md
+%license LICENSE.md LICENSE-extras.md
+%doc README.md
 %{_bindir}/mpvc
 %{_bindir}/mpvc-*
 %{_mandir}/man1/*.1*
