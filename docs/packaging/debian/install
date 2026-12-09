@@ -1,11 +1,2 @@
-mpvc usr/bin/
-extras/mpvc-fzf usr/bin/
-extras/mpvc-tui usr/bin/
-extras/mpvc-cut usr/bin/
-extras/mpvc-web usr/bin/
-extras/mpvc-web-browser usr/bin/
-extras/mpvc-web-video   usr/bin/
-extras/mpvc-mpris       usr/bin/
-extras/mpvc-chapter     usr/bin/
-extras/mpvc-autopilot   usr/bin/
-extras/mpvc-equalizer   usr/bin/
+mpvc            usr/bin/
+extras/mpvc-*   usr/bin/
