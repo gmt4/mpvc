@@ -29,7 +29,7 @@ nix profile install "github:gmt4/mpvc?dir=docs/packaging"
 Download the formula and install from source:
 
 ```sh
-curl -fsSL https://githubusercontent.com -o /tmp/mpvc.rb
+curl -fsSL https://github.com/gmt4/mpvc/raw/refs/heads/master/docs/packaging/mpvc.rb -o /tmp/mpvc.rb
 brew install --build-from-source /tmp/mpvc.rb
 ```
 
@@ -38,7 +38,7 @@ Fetch only the `PKGBUILD` into a temporary directory and build `mpvc-gmt4-git`:
 
 ```sh
 mkdir -p /tmp/mpvc-pkg && cd /tmp/mpvc-pkg
-curl -fsSLO https://githubusercontent.com
+curl -fsSLO https://github.com/gmt4/mpvc/raw/refs/heads/master/docs/packaging/PKGBUILD
 makepkg -si
 ```
 
@@ -47,7 +47,7 @@ Download only `mpvc.spec`, fetch the upstream tarball with `spectool`, and build
 
 ```sh
 rpmdev-setuptree
-curl -fsSL https://githubusercontent.com -o ~/rpmbuild/SPECS/mpvc.spec
+curl -fsSL https://github.com/gmt4/mpvc/raw/refs/heads/master/docs/packaging/mpvc.spec -o ~/rpmbuild/SPECS/mpvc.spec
 spectool -g -R ~/rpmbuild/SPECS/mpvc.spec
 rpmbuild -ba ~/rpmbuild/SPECS/mpvc.spec
 ```
