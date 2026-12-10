@@ -24,7 +24,7 @@ curl -fsSLO https://github.com/gmt4/mpvc/raw/master/extras/mpvc-installer;
 env BINDIR="$HOME/bin" /bin/sh ./mpvc-installer quickstart
 ```
 
-*Prefer using package managers like Homebrew, Nix, Pkg, Gentoo, BSD or the Arch AUR? See the **[Detailed Installation steps in docs/README.md](docs/README.md#installation)**.*
+*Prefer using package managers like Homebrew, Nix, Arch, Debian, RPM, Pkg, Gentoo, or BSD? See the **[Detailed Installation steps in docs/README.md](docs/README.md#installation)** or build natively from **[docs/packaging/](docs/packaging/)**.*
 
 ---
 
