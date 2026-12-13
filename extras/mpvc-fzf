@@ -45,7 +45,7 @@ mpvcfzf_defaults()
 #    : "${MPVC_FZF_CURLOPTS:=--config $MPVC_CURL_CONFIG}"
     : "${MPVC_FZF_CURLOPTS:=-fsSL -A Mozilla/5.0 --retry 1}"
     : "${MPVC_FZF_IMGVIEWER:=lsix}"
-    : "${MPVC_FZF_SEARCH_COUNT:=20}"
+    : "${MPVC_FZF_SEARCH_COUNT:=30}"
 
     : "${MPVC_FZF_SOMAFM_FILE:=$MPVC_CONFIG_DIR/feeds/somafm-channels.json}"
     : "${MPVC_FZF_RP_FILE:=$MPVC_CONFIG_DIR/feeds/radioparadise-channels.json}"
@@ -133,7 +133,7 @@ mpvcfzf_invid_play()
         mpvcfzf_awk 1
 }
 
-yt_flat_query()
+mpvcfzf_yt_query()
 {
     cfg_arg=""; [ -f "$MPVC_YTDL_CONFIG" ] && cfg_arg="--config-location=$MPVC_YTDL_CONFIG"
     printf '%s\n' "$1"
@@ -143,11 +143,32 @@ yt_flat_query()
 
 mpvcfzf_invid_search()
 {
-    if [ ! -x "$MPVC_YTDL_BIN" ]; then
-        mpvcfzf_warn "$PROGNAME: Error: yt-dlp not found (required for YouTube search)"
-        return 1
-    fi
-    yt_flat_query "ytsearch${MPVC_FZF_SEARCH_COUNT}:$*"
+    #mpvcfzf_yt_query "ytsearch${MPVC_FZF_SEARCH_COUNT}:$*"
+
+    #query=$(printf '%s' "$*" | mpvcfzf_getalnum)
+    #mpvcfzf_curl "${MPVC_FZF_INVID_URL}/api/v1/search?q=${query}&type=video" |
+    #jq -r ".[:${MPVC_FZF_SEARCH_COUNT}][] | \"https://youtu.be \(.viewCount // 0) \(.lengthSeconds // 0)s \(.title)\""
+
+    query=$(printf '%s' "$*" | mpvcfzf_getalnum)
+    mpvcfzf_curl "https://youtube.com/results?search_query=${query}" |
+        awk 'match($0, /var ytInitialData = \{.*\};<\/script>/) { print substr($0, RSTART+20, RLENGTH-30); exit }' |
+        jq -r '
+          def pad(len; right):
+            tostring | (" " * (len - length)) as $p | if right then $p + . else . + $p end;
+
+          [ .. | .videoRenderer? | select(. != null) | [
+              ("https://youtu.be/" + .videoId),
+              (.viewCountText.simpleText // "0" | gsub("[^0-9]"; "")),
+              (.lengthText.simpleText // "0:00"),
+              .title.runs[0].text
+          ] ] as $rows |
+
+          ($rows | map(.[1] | length) | max // 0) as $w1 |
+          ($rows | map(.[2] | length) | max // 0) as $w2 |
+
+          $rows[] | "\(.[0])  \(.[1] | pad($w1; true))  \(.[2] | pad($w2; true))  \(.[3])"
+        '
+
 }
 
 mpvcfzf_lyrics_ddg()
