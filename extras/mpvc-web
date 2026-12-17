@@ -529,15 +529,17 @@ mpvc_web_https()
 
 mpvc_web_host()
 {
-    host=$MPVC_WEB_HOST
-    if [ "$host" = "0" ]; then
-        if command -v ip >/dev/null 2>&1; then
-            host=$(ip route get 1.1.1.1 | awk '/src/ {for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
-        else
-            host=$(ifconfig "$(route -n get 1.1.1.1 | awk '/interface:/ {print $2}')" | awk '/inet / {print $2}')
-        fi
-    fi
-    echo "$host"
+    case "$MPVC_WEB_HOST" in
+        0|0.0.0.0)
+            if command -v ip >/dev/null 2>&1; then
+                ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1); exit}}'
+            else
+                iface=$(route -n get 1.1.1.1 2>/dev/null | awk '/interface:/ {print $2; exit}')
+                [ -n "$iface" ] && ifconfig "$iface" | awk '/inet / {print $2; exit}' || echo "localhost"
+            fi
+            ;;
+        *) echo "$MPVC_WEB_HOST" ;;
+    esac
 }
 
 mpvc_web_qrcode()
@@ -706,7 +708,7 @@ usage()
     cat <<EOF
 usage: $PROGNAME -[$optflags] args # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   -c : Set $PROGNAME HTTP server command: [start,stop,status,discover] (*required)
-  -b : Set $PROGNAME HTTP server bind address (default $MPVC_WEB_HOST)
+  -b : Set $PROGNAME HTTP server bind address (default ${MPVC_WEB_HOST:-})
   -p : Set $PROGNAME HTTP server port (default $MPVC_WEB_PORT)
   -r : Set $PROGNAME HTTP server root dir (default $MPVC_WEB_ROOT)
   -R : Set $PROGNAME HTTP server HTML refresh (default $MPVC_WEB_HTML_REFRESH)
@@ -719,9 +721,9 @@ EOF
 
 main()
 {
-    [ $# -le 0 ] && usage
-
     mpvc_web_defaults
+
+    [ $# -le 0 ] && usage
 
     while getopts "$optflags" flag;
     do
