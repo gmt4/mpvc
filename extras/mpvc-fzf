@@ -745,9 +745,9 @@ usage: $PROGNAME opts # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   -q|quality    : Select and change yt-dlp video quality (ytdl-format)
   -r|explorer   : Shortcut to search & play local media at ytdl-archive/
   -R|Explorer   : Shortcut to search local media at ytdl-archive/
-  -s|search     : Search on Invidious/YewTube
+  -s|search     : Search on YouTube/Invidious/YewTube
+  -p|splay      : Search & play media on YouTube/Invidious/YewTube
   -S|socket     : Set mpv socket [default: ${MPVC_SOCKET:-}].
-  -p|splay      : Search & play media on Invidious/YewTube
  -SS|socklist   : Select and set the current mpv socket to operate
   -t|thumbnail  : Retrieve thumbnail_url from metadata of the current YT-URL
   -T|Thumbnail  : Display thumbnail_url from metadata of the provided YT-URL
