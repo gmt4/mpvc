@@ -101,6 +101,11 @@
             display: block;
         }
 
+        .item.active {
+            outline: 3px solid var(--link-color);
+            outline-offset: 2px;
+        }
+
         button {
             padding: 0.5rem 1rem;
             cursor: pointer;
@@ -216,7 +221,7 @@
         }
 
         const players = [];
-        let currentPlayerIndex = 0;
+        let currentPlayerIndex = Math.min(Math.max(0, startIndex), Math.max(0, displayVids.length - 1));
         let playing = false;
 
         pre.textContent = `Playlist: ${playlistTitle}\n\n`;
@@ -250,6 +255,23 @@
                 `${ (playing ? "[play] ▶️" : "[pause] ⏸️") }` +
                 ` video ${currentPlayerIndex}/${displayVids.length}` +
                 ` (${playlistTitle})`;
+        }
+
+        function syncUI() {
+            const statusEl = document.getElementById('track-info');
+            statusEl.textContent = `${playing ? '[play] ▶' : '[pause] ⏸'} video ${activeIdx + 1}/${queue.length} (${title})`;
+            playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
+            document.querySelectorAll('.item').forEach((card, i) => card.classList.toggle('active', i === activeIdx));
+            document.getElementById(`player-${activeIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function stepTrack(delta) {
+            let next = activeIdx + delta;
+            if (next >= queue.length) next = isLoop ? 0 : -1;
+            if (next < 0) return;
+            players[activeIdx]?.stopVideo?.();
+            activeIdx = next; players[activeIdx]?.playVideo?.();
+            playing = true; syncUI();
         }
 
         // Control functions
@@ -361,12 +383,14 @@
                         'onReady': (event) => {
                             // Ready to play
                         },
-                        'onStateChange': (event) => {
-                            // Auto-advance to next video when current ends
-                            if (event.data === YT.PlayerState.ENDED) {
-                                if (currentPlayerIndex < displayVids.length - 1) {
-                                    nextVideo();
-                                }
+                        'onStateChange': ({ data }) => {
+                            if (data === YT.PlayerState.PLAYING) {
+                                if (activeIdx !== idx) { players[activeIdx]?.stopVideo?.(); activeIdx = idx; }
+                                playing = true; syncUI();
+                            } else if (data === YT.PlayerState.PAUSED && activeIdx === idx) {
+                                playing = false; syncUI();
+                            } else if (data === YT.PlayerState.ENDED && activeIdx === idx) {
+                                stepTrack(1);
                             }
                         }
                     }
