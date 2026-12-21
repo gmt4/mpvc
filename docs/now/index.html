@@ -325,7 +325,7 @@
             if (autoplay) params.append('autoplay', '');
             if (loop) params.append('loop', '');
             if (shuffle) params.append('shuffle', '');
-            if (startIndex > 0) params.append('start', startIndex);
+            if (currentPlayerIndex > 0) params.append('start', currentPlayerIndex);
             if (playlistTitle !== 'My Playlist') params.append('title', playlistTitle);
 
             return `${baseUrl}?${params.toString()}`;
