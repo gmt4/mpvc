@@ -24,8 +24,9 @@
             install -m644 docs/man/man1/*.1 $out/share/man/man1/
             install -m644 README.md docs/config/* $out/share/doc/mpvc/
             for bin in $out/bin/mpvc $out/bin/mpvc-*; do
-              wrapProgram "$bin" --prefix PATH : ${pkgs.lib.makeBinPath [
-                pkgs.mpv pkgs.socat pkgs.fzf pkgs.yt-dlp pkgs.jq pkgs.curl pkgs.gawk
+              wrapProgram "$bin" --prefix PATH : ${ pkgs.lib.makeBinPath [
+                  pkgs.mpv pkgs.socat pkgs.fzf pkgs.yt-dlp pkgs.jq pkgs.curl pkgs.gawk
+                  pkgs.python3 pkgs.ffmpeg-headless pkgs.openssl pkgs.qrencode pkgs.coreutils
               ]}
             done
           '';
