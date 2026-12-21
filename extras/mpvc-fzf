@@ -157,7 +157,7 @@ mpvcfzf_invid_search()
             if (end > 0) { print substr(s, 1, end - 1); exit }
         }
     ' |
-    jq -r --arg vbase "$yt_vid" --arg pbase "$yt_pl" --arg cbase "$yt_ch" --argjson limit "${MPVC_FZF_SEARCH_COUNT:-30}" '
+    jq -r --arg vbase "$yt_vid" --arg pbase "$yt_pl" --arg cbase "$yt_ch" --argjson limit "${MPVC_FZF_SEARCH_COUNT}" '
         def pad(len; right):
             tostring | (" " * (len - length)) as $p | if right then $p + . else . + $p end;
         [ .. | (
@@ -201,7 +201,7 @@ mpvcfzf_invid_search()
     if [ -n "$res" ]; then
         printf '%s\n' "$res"
     else
-        mpvcfzf_yt_query "ytsearch${MPVC_FZF_SEARCH_COUNT:-30}:$*"
+        mpvcfzf_yt_query "ytsearch${MPVC_FZF_SEARCH_COUNT}:$*"
     fi
 }
 
