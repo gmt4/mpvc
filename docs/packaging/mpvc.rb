@@ -5,10 +5,18 @@ class Mpvc < Formula
   version "2.0-git"
   license all_of: ["MIT", "GPL-2.0-or-later"]
 
+  depends_on "curl"
   depends_on "fzf"
+  depends_on "jq"
   depends_on "mpv"
   depends_on "socat"
   depends_on "yt-dlp"
+
+  depends_on "ffmpeg" => :optional
+  depends_on "imagemagick" => :optional
+  depends_on "openssl@3" => :optional
+  depends_on "python@3.13" => :optional
+  depends_on "qrencode" => :optional
 
   def install
     bin.install "mpvc", *Dir["extras/mpvc-*"]
