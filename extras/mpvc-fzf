@@ -43,7 +43,7 @@ mpvcfzf_defaults()
     : "${MPVC_FZF_INVID_URL:=https://inv.nadeko.net}"
     : "${MPVC_CURL_CONFIG:=$MPVC_CONFIG_DIR/curlrc}"
 #    : "${MPVC_FZF_CURLOPTS:=--config $MPVC_CURL_CONFIG}"
-    : "${MPVC_FZF_CURLOPTS:=-fsSL -A Mozilla/5.0 --retry 1}"
+    : "${MPVC_FZF_CURLOPTS:=-fsSL -A Mozilla/5.0 --retry 1 -4 --compressed}"
     : "${MPVC_FZF_IMGVIEWER:=lsix}"
     : "${MPVC_FZF_SEARCH_COUNT:=30}"
 
@@ -75,10 +75,10 @@ mpvcfzf_config()
     else
         warn "# $PROGNAME Warning: ${MPVC_CONFIG##"$HOME/"} not found, see docs/mpvc.conf for defaults"
     fi
-    if ! quiet command -v fzf; then
-        mpvcfzf_warn "$PROGNAME: Warning: No fzf, Install to get fuzzy media search & play support!"
-        sleep 1
-    fi
+
+    for cmd in fzf jq curl; do
+        command -v "$cmd" >/dev/null || { echo "Error: $cmd is required for $PROGNAME" >&2; exit 1; }
+    done
 }
 
 mpvc_check_user_perms() {
@@ -143,32 +143,66 @@ mpvcfzf_yt_query()
 
 mpvcfzf_invid_search()
 {
-    #mpvcfzf_yt_query "ytsearch${MPVC_FZF_SEARCH_COUNT}:$*"
-
-    #query=$(printf '%s' "$*" | mpvcfzf_getalnum)
-    #mpvcfzf_curl "${MPVC_FZF_INVID_URL}/api/v1/search?q=${query}&type=video" |
-    #jq -r ".[:${MPVC_FZF_SEARCH_COUNT}][] | \"https://youtu.be \(.viewCount // 0) \(.lengthSeconds // 0)s \(.title)\""
-
     query=$(printf '%s' "$*" | mpvcfzf_getalnum)
-    mpvcfzf_curl "https://youtube.com/results?search_query=${query}" |
-        awk 'match($0, /var ytInitialData = \{.*\};<\/script>/) { print substr($0, RSTART+20, RLENGTH-30); exit }' |
-        jq -r '
-          def pad(len; right):
+    yt_search="https://www.youtube.com/results?search_query=${query}"
+    yt_vid="https://youtu.be""/"
+    yt_pl="https://www.youtube.com/playlist?list="
+    yt_ch="https://www.youtube.com/channel/"
+
+    res=$(mpvcfzf_curl -H "Cookie: SOCS=CAI" "$yt_search" 2>/dev/null |
+    awk '
+        idx = index($0, "var ytInitialData = ") {
+            s = substr($0, idx + 20)
+            end = index(s, ";</script>")
+            if (end > 0) { print substr(s, 1, end - 1); exit }
+        }
+    ' |
+    jq -r --arg vbase "$yt_vid" --arg pbase "$yt_pl" --arg cbase "$yt_ch" --argjson limit "${MPVC_FZF_SEARCH_COUNT:-30}" '
+        def pad(len; right):
             tostring | (" " * (len - length)) as $p | if right then $p + . else . + $p end;
+        [ .. | (
+            (.videoRenderer? | select(. != null and .videoId != null) | {
+                id: .videoId,
+                url: ($vbase + .videoId),
+                views: (.viewCountText.simpleText // "0" | gsub("[^0-9]"; "") | if . == "" then "0" else . end),
+                dur: (.lengthText.simpleText // "0:00"),
+                title: ([.title.runs[]?.text] | join(""))
+            }),
+            (.playlistRenderer? | select(. != null and .playlistId != null) | {
+                id: .playlistId,
+                url: ($pbase + .playlistId),
+                views: "0",
+                dur: ((.videoCount // "0") + "vids"),
+                title: ("[PL] " + (.title.simpleText // ([.title.runs[]?.text] | join(""))))
+            }),
+            (.lockupViewModel? | select(. != null and .contentId != null and (.contentType == "LOCKUP_CONTENT_TYPE_PLAYLIST" or .contentType == "LOCKUP_CONTENT_TYPE_PODCAST")) | {
+                id: .contentId,
+                url: ($pbase + .contentId),
+                views: "0",
+                dur: "list",
+                title: ("[PL] " + (.metadata.lockupMetadataViewModel.title.content // "Playlist"))
+            }),
+            (.channelRenderer? | select(. != null and .channelId != null) | {
+                id: .channelId,
+                url: ($cbase + .channelId),
+                views: "0",
+                dur: "chan",
+                title: ("[CH] " + (.title.simpleText // ([.title.runs[]?.text] | join(""))))
+            })
+        ) ]
+        | unique_by(.id)[:$limit]
+        | map([ .url, .views, .dur, .title ]) as $rows
 
-          [ .. | .videoRenderer? | select(. != null) | [
-              ("https://youtu.be/" + .videoId),
-              (.viewCountText.simpleText // "0" | gsub("[^0-9]"; "")),
-              (.lengthText.simpleText // "0:00"),
-              .title.runs[0].text
-          ] ] as $rows |
+        | ($rows | map(.[1] | length) | max // 0) as $w1
+        | ($rows | map(.[2] | length) | max // 0) as $w2
+        | $rows[] | "\(.[0]) \(.[1] | pad($w1; true)) \(.[2] | pad($w2; true)) \(.[3])"
+    ' || true)
 
-          ($rows | map(.[1] | length) | max // 0) as $w1 |
-          ($rows | map(.[2] | length) | max // 0) as $w2 |
-
-          $rows[] | "\(.[0])  \(.[1] | pad($w1; true))  \(.[2] | pad($w2; true))  \(.[3])"
-        '
-
+    if [ -n "$res" ]; then
+        printf '%s\n' "$res"
+    else
+        mpvcfzf_yt_query "ytsearch${MPVC_FZF_SEARCH_COUNT:-30}:$*"
+    fi
 }
 
 mpvcfzf_lyrics_ddg()
