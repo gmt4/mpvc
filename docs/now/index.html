@@ -297,31 +297,8 @@
             });
         }
 
-        function nextVideo() {
-            if (currentPlayerIndex < displayVids.length - 1) {
-                if (players[currentPlayerIndex] && players[currentPlayerIndex].stopVideo) {
-                    players[currentPlayerIndex].stopVideo();
-                }
-                currentPlayerIndex++;
-                if (players[currentPlayerIndex] && players[currentPlayerIndex].playVideo) {
-                    players[currentPlayerIndex].playVideo();
-                }
-                updateTrackInfo();
-            }
-        }
-
-        function previousVideo() {
-            if (currentPlayerIndex > 0) {
-                if (players[currentPlayerIndex] && players[currentPlayerIndex].stopVideo) {
-                    players[currentPlayerIndex].stopVideo();
-                }
-                currentPlayerIndex--;
-                if (players[currentPlayerIndex] && players[currentPlayerIndex].playVideo) {
-                    players[currentPlayerIndex].playVideo();
-                }
-                updateTrackInfo();
-            }
-        }
+        function nextVideo() { stepTrack(1); }
+        function previousVideo() { stepTrack(-1); }
 
         // Add control buttons to the page
         const controls = document.getElementById('controls');
