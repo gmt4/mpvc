@@ -12,7 +12,9 @@ Rules-Requires-Root: no
 Package: mpvc
 Architecture: all
 Depends: mpv, socat, ${misc:Depends}
-Recommends: fzf, mpv-mpris, yt-dlp
+Recommends: curl, fzf, jq, mpv-mpris, python3, yt-dlp
+Suggests: avahi-utils, ffmpeg, imagemagick, openssl, qrencode
+
 Description: mpc-like CLI and web controller for mpv
  mpvc is a lightweight, POSIX-compliant shell script controller for the mpv
  media player using Unix sockets.
