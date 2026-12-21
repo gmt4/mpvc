@@ -694,7 +694,7 @@ mpvcfzf_invid_instances()
         jq -c '.[] | .[1] | [ .uri, .flag, .region, .monitor.enabled, .monitor.uptime ]'
 }
 
-mpvcfzf_now_getvids() { echo "$@" | awk '/youtube|yewtu/ { sub("^.*/",""); sub(".*=",""); sub("^","\\&v="); printf $0; }'; }
+mpvcfzf_now_getvids() { echo "$@" | awk '/youtube|youtu|yewtu/ { sub("^.*/",""); sub(".*=",""); sub("^","\\&v="); printf $0; }'; }
 
 mpvcfzf_now()
 {
