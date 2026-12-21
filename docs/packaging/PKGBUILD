@@ -5,14 +5,21 @@ pkgdesc="Minimalist mpc-like CLI and TUI/Web controller for mpv (gmt4 fork)"
 arch=('any')
 url="https://github.com/gmt4/mpvc"
 license=('MIT' 'GPL-2.0-or-later')
-depends=('sh' 'mpv' 'socat' 'awk')
+
+depends=('mpv' 'socat')
 optdepends=(
   'fzf: fuzzy media search and streaming (mpvc-fzf)'
   'yt-dlp: YouTube search and streaming'
-  'jq: radio feeds and metadata parsing'
-  'curl: remote streams and installer'
-  'python: HTTP server for mpvc-web'
+  'jq: radio feeds, search, and chapter looping'
+  'curl: YouTube search, radio feeds, and thumbnails'
+  'python: HTTP CGI server for mpvc-web'
+  'ffmpeg: extract embedded album art thumbnails'
+  'openssl: self-signed TLS certificates for mpvc-web'
+  'qrencode: terminal QR codes for mobile pairing'
+  'avahi: mDNS network service publishing and discovery'
+  'imagemagick: render PNG PWA icons from SVG'
 )
+
 makedepends=('git')
 provides=('mpvc')
 conflicts=('mpvc')
