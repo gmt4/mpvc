@@ -9,9 +9,17 @@ Source0:        %{url}/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.t
 BuildArch:      noarch
 Requires:       mpv
 Requires:       socat
+Recommends:     curl
 Recommends:     fzf
+Recommends:     jq
 Recommends:     mpv-mpris
+Recommends:     python3
 Recommends:     yt-dlp
+Suggests:       avahi-tools
+Suggests:       ffmpeg-free
+Suggests:       ImageMagick
+Suggests:       openssl
+Suggests:       qrencode
 
 %description
 mpvc is a lightweight, POSIX-compliant shell script controller for the mpv
