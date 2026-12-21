@@ -226,7 +226,7 @@
             const emb = `https://www.youtube.com/embed/${video}`;
             const autoplayVal = autoplay && currentPlayerIndex === index ? 1 : 0;
             const loopVal = loop && currentPlayerIndex === index ? 1 : 0;
-            const att = `?autoplay=${autoplayVal}&loop=${loopVal}`;
+            const att = `?enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&autoplay=${autoplayVal}&loop=${loopVal}`;
 
             const iframe = document.createElement('iframe');
             iframe.src = emb + att;
@@ -254,7 +254,7 @@
 
         // Control functions
         function togglePlay() {
-            if (currentPlayerIndex < displayVids.length - 1) {
+            if (currentPlayerIndex < displayVids.length) {
                 let p = players[currentPlayerIndex]
                 if (!playing) {
                     if (p && p.playVideo) p.playVideo();
