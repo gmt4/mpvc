@@ -1145,9 +1145,9 @@ main() {
             pretty)         die 1 "$PROGNAME: Error $1 not implemented" ;;
             find)           die 1 "$PROGNAME: Error $1 not implemented" ;;
 
-            -a|--add|add)            shift; mpvc_appendtracks "$@"; ;;
-            -A|--playnext|playnext)  shift; mpvc_play_next "$@" ;;
-            -n|--playnow|playnow)    shift; mpvc_play_now "$@" ;;
+            -a|--add|add)            shift; mpvc_appendtracks "$@"; return ;;
+            -A|--playnext|playnext)  shift; mpvc_play_next "$@"; return ;;
+            -n|--playnow|playnow)    shift; mpvc_play_now "$@"; return ;;
                --playrand|playrand)  shift; mpvc_play_random "$@" ;;
 
             # GNU-style options
@@ -1187,8 +1187,8 @@ main() {
             --socklist|socklist)             shift; mpvc_socklist "${1:-}"; QUIETFLAG=true ;;
             --socklista|socklista)           shift; mpvc_socklist_active "${1:-}"; QUIETFLAG=true ;;
 
-            --search|search)                 shift; mpvc_search "full" "$@"; QUIETFLAG=true ;;
-            --Search|Search)                 shift; mpvc_search "numbered" "$@"; QUIETFLAG=true ;;
+            --search|search)                 shift; mpvc_search "full" "$@"; return ;;
+            --Search|Search)                 shift; mpvc_search "numbered" "$@"; return ;;
             -R|--searchrm|searchrm|srm)      shift; mpvc_search_remove "full" "${1:-}";;
                --searchRm|searchRm|sRm)      shift; mpvc_search_remove "numbered" "${1:-}";;
             -M|--searchmv|searchmv|smv)      shift; mpvc_search_move "full" "${1:-}" "${2:-}";;
