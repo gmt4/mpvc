@@ -95,6 +95,7 @@ EOF
  set                      : Set MPV property from $PROGNAME socket.
  getr                     : Get JSON MPV property from $PROGNAME socket.
  setr                     : Set JSON MPV property from $PROGNAME socket.
+ getm                     : Get multiple JSON MPV properties from $PROGNAME socket.
  cmd                      : Send command to $PROGNAME socket.
  cmdr                     : Send command to $PROGNAME socket & retrieve raw JSON.
  sockrepl                 : mpv socket REPL (just socat)
@@ -112,6 +113,7 @@ EOF
  cycle-values             : Toggle/Cycle through MPV property values.
  (--)idleloop             : Listen to MPV events on $PROGNAME socket.
  (--)observe              : Observe property in MPV events on $PROGNAME socket.
+ (--)observem             : Observe multiple properties in MPV events on $PROGNAME socket.
  (--)playlist-shuffle     : Shuffle the current playlist
  (--)playlist-unshuffle   : Unshuffle the current playlist
  (--)search               : Search the playlist by filename/url.
@@ -380,6 +382,26 @@ mpvc_setr()  { mpvc_ecmdr "set_property" "$@"; }
 
 mpvc_observe() { echo "{ \"command\": [ \"observe_property_string\", 1, $(mpvc_json_esc "$1") ] }" | mpvc_idleloop; }
 mpvc_idle()    { mpvc_observe "$1" | awk "/$1/ { print; exit }"; }
+
+mpvc_getm() {
+    id=1
+    for prop in "$@"; do
+        printf '{ "command": [ "get_property", %s ], "request_id": %d }\n' "$(mpvc_json_esc "$prop")" "$id"
+        id=$((id + 1))
+    done | mpvc_sockrepl
+}
+
+mpvc_observem() {
+    {
+        id=1
+        for prop in "$@"; do
+            printf '{ "command": [ "observe_property", %d, %s ] }\n' "$id" "$(mpvc_json_esc "$prop")"
+            id=$((id + 1))
+        done
+        cat
+    } | mpvc_idleloop
+}
+
 
 ## Playlist Functions ##########################################################
 
@@ -1151,9 +1173,13 @@ main() {
             --gets|gets|gs)                  shift; mpvc_get "${1:-}"; QUIETFLAG=true;;
             --setr|setr|sr)                  shift; mpvc_setr "$@"; return;;
             --getr|getr|gr)                  shift; mpvc_getr "${1:-}"; QUIETFLAG=true;;
+            --getm|getm|gm)                  shift; mpvc_getm "${@:-}"; QUIETFLAG=true;;
+
             --idle|idle)                     shift; mpvc_idle "${1:-}"; QUIETFLAG=true ;;
             --idleloop|idleloop)             shift; mpvc_idleloop "${1:-}"; QUIETFLAG=true ;;
             --observe|observe)               shift; mpvc_observe "${1:-}"; QUIETFLAG=true ;;
+            --observem|observem)             shift; mpvc_observem "${@:-}"; QUIETFLAG=true ;;
+
             --cmd|cmd)                       shift; mpvc_cmd "$@"; return ;;
             --cmdr|cmdr)                     shift; mpvc_cmdr "$@"; return ;;
             --sockcmd|sockcmd)               shift; mpvc_sockecho "${1:-}"; QUIETFLAG=true ;;
