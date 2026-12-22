@@ -66,7 +66,7 @@ mpvc-web -c start -s1   # Start, and open `https://localhost:8443` in your brows
 
 ---
 
-## Ambient Composition: Lush Minor-9th Swells + Rolling Surf
+## 🌊 Ambient Composition: Lush Minor-9th Swells + Rolling Surf
 
 Can you guess what this piece of code does without running it?
 
