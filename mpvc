@@ -1145,7 +1145,7 @@ main() {
             pause)              mpvc_set "pause" "yes" ;;
             --next|next)        mpvc_set_track 1 relative ;;
             --prev|prev)        mpvc_set_track -1 relative;;
-            move|mv)            shift; mpvc_move_track "${1:-}" "${2:-}" ;;
+            move|mv)            shift; mpvc_move_track "${1:-}" "${2:-}"; return ;;
 
             pretty)         die 1 "$PROGNAME: Error $1 not implemented" ;;
             find)           die 1 "$PROGNAME: Error $1 not implemented" ;;
@@ -1170,8 +1170,8 @@ main() {
             -J|--tracknum|tracknum)          shift; mpvc_set_track "${1:-}" absolute  ;;
             -r|--remove|rm|remove|del)       shift; mpvc_remove_track "${1:-}"; QUIETFLAG=true;;
 
-            --cycle|cycle)                   shift; mpvc_cycle "$@"; QUIETFLAG=true;;
-            cycle-values|--cyclev|cyclev)    shift; mpvc_cyclev "$@"; QUIETFLAG=true;;
+            --cycle|cycle)                   shift; mpvc_cycle "$@"; return ;;
+            cycle-values|--cyclev|cyclev)    shift; mpvc_cyclev "$@"; return ;;
             --set|set|s)                     shift; mpvc_set "$@"; return;;
             --get|get|g)                     shift; mpvc_get "${1:-}"; QUIETFLAG=true;;
             --sets|sets|ss)                  shift; mpvc_set "$@"; return;;
@@ -1196,11 +1196,11 @@ main() {
             --Search|Search)                 shift; mpvc_search "numbered" "$@"; return ;;
             -R|--searchrm|searchrm|srm)      shift; mpvc_search_remove "full" "${1:-}";;
                --searchRm|searchRm|sRm)      shift; mpvc_search_remove "numbered" "${1:-}";;
-            -M|--searchmv|searchmv|smv)      shift; mpvc_search_move "full" "${1:-}" "${2:-}";;
-               --searchMv|searchMv|sMv)      shift; mpvc_search_move "numbered" "${1:-}" "${2:-}";;
+            -M|--searchmv|searchmv|smv)      shift; mpvc_search_move "full" "${1:-}" "${2:-}"; return ;;
+               --searchMv|searchMv|sMv)      shift; mpvc_search_move "numbered" "${1:-}" "${2:-}"; return ;;
                --searchplay|searchplay|splay)shift; mpvc_search_play "full" "${1:-}" ;;
                --searchPlay|searchPlay|sPlay)shift; mpvc_search_play "numbered" "${1:-}" ;;
-            --stash|stash)                   shift; mpvc_stash "${1:-}" "${2:-}";;
+            --stash|stash)                   shift; mpvc_stash "${1:-}" "${2:-}"; return ;;
             --expand-text|expand-text|et)    shift; mpvc_cmd expand-text "$@"; return;;
             --metadata|metadata|meta)        shift; mpvc_getr metadata "$@"; return;;
             --filename|filename)             shift; mpvc_get_playlist_filename "$@"; return;;
