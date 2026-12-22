@@ -1268,7 +1268,7 @@ main() {
 
             --hifi|hifi)                     MPVC_FMTSTR="$MPVC_FMTSTR_DFLT" ;;
             --lofi|lofi)                     MPVC_FMTSTR="$MPVC_FMTSTR_LOFI" ;;
-            --status|status|st)              shift; mpvc_status "$@"; QUIETFLAG=true;;
+            --status|status|st)              shift; mpvc_status "$@"; return ;;
             --cstatus|cstatus|cs)            MPVC_FMTSTR=$(echo "$MPVC_FMTSTR"|sed 's/%title%/%chapter%/') ;;
             --config|config)                 "${EDITOR:-vi}" "${MPVC_CONFIG}"; QUIETFLAG=true;;
             --ascii|ascii)                   mpvc_ascii; return;;
