@@ -1173,12 +1173,12 @@ main() {
             --gets|gets|gs)                  shift; mpvc_get "${1:-}"; QUIETFLAG=true;;
             --setr|setr|sr)                  shift; mpvc_setr "$@"; return;;
             --getr|getr|gr)                  shift; mpvc_getr "${1:-}"; QUIETFLAG=true;;
-            --getm|getm|gm)                  shift; mpvc_getm "${@:-}"; QUIETFLAG=true;;
+            --getm|getm|gm)                  shift; mpvc_getm "${@:-}"; return;;
 
             --idle|idle)                     shift; mpvc_idle "${1:-}"; QUIETFLAG=true ;;
             --idleloop|idleloop)             shift; mpvc_idleloop "${1:-}"; QUIETFLAG=true ;;
             --observe|observe)               shift; mpvc_observe "${1:-}"; QUIETFLAG=true ;;
-            --observem|observem)             shift; mpvc_observem "${@:-}"; QUIETFLAG=true ;;
+            --observem|observem)             shift; mpvc_observem "${@:-}"; return ;;
 
             --cmd|cmd)                       shift; mpvc_cmd "$@"; return ;;
             --cmdr|cmdr)                     shift; mpvc_cmdr "$@"; return ;;
