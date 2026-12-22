@@ -251,9 +251,13 @@ mpvc_man()
     for man in ${MANS};
     do
         file="$MANDIR/${man##*/}"
-        url="$PROGURL/raw/master/$man"
-        echo "Fetch $file"
-        curl -fsSL -o "$file" "$url"
+        if [ -f "$(pwd)/$man" ]; then
+            install -vm644 "$(pwd)/$man" "$MANDIR/"
+        else
+            url="$PROGURL/raw/master/$man"
+            echo " Fetch $file"
+            curl -fsSL -o "$file" "$url"
+        fi
     done
 }
 
