@@ -66,6 +66,26 @@ mpvc-web -c start -s1   # Start, and open `https://localhost:8443` in your brows
 
 ---
 
+## Ambient Composition: Lush Minor-9th Swells + Rolling Surf
+
+Can you guess what this piece of code does without running it?
+
+```sh
+mpvc mpv; mpvc single yes playnow "av://lavfi:anoisesrc=color=brown:amplitude=0.14:s=22050:d=180,lowpass=f=420,tremolo=f=0.12:d=0.45,aformat=channel_layouts=stereo[rain];aevalsrc='0.18*(sin(2*PI*110*t)+0.8*sin(2*PI*164.81*t)+0.7*sin(2*PI*196.00*t)+0.6*sin(2*PI*246.94*t)+0.5*sin(2*PI*(293.66+36.34*floor(mod(t/9,3)))*t))*sin(PI*mod(t,9)/9)*sin(PI*mod(t,9)/9)|0.18*(sin(2*PI*110.5*t)+0.8*sin(2*PI*165.31*t)+0.7*sin(2*PI*195.50*t)+0.6*sin(2*PI*247.44*t)+0.5*sin(2*PI*(294.16+36.34*floor(mod(t/9,3)))*t))*sin(PI*mod(t,9)/9)*sin(PI*mod(t,9)/9)':c=stereo:s=22050:d=180,lowpass=f=900,aecho=0.8:0.9:220:0.45[pad];[rain][pad]amix=inputs=2:normalize=0,afade=t=in:st=0:d=4,afade=t=out:st=176:d=4,asplit[out1][viz];[viz]showwaves=s=854x480:r=15:mode=cline:colors=0x5fd7ff|0xaf87ff,format=yuv420p[out0]"
+```
+
+**Spoiler:** With zero MP3s, zero streaming URLs, and zero internet access, this synthesizes a 3-minute ambient track out of pure math—blending rolling brown-noise surf with slow, polyphonic Am9 synth swells, rendering a live 480p waveform visualizer in soft green, blue, and violet tones against a black canvas, and looping it indefinitely.
+
+*(Prefer audio-only with zero video window? Strip `,asplit[out1][viz];[viz]showwaves=...[out0]` from the end.)*
+
+If you like what you hear (and see), freeze the entire session into a recallable stash:
+
+```sh
+mpvc stash push ambient-waves
+# Recall it anytime later with:
+mpvc stash apply ambient-waves
+```
+
 ## 🎛️ Companion Tools
 
 *   **mpvc:** Core CLI interface for absolute playback, queue sequencing, and scripting.
