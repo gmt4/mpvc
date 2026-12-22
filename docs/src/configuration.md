@@ -10,7 +10,7 @@ Running `mpvc-installer config-user` installs the default configuration template
 
 ## Configuration Files
 
-* **`~/.config/mpvc/mpvc.conf`** — Core settings for `mpvc`, socket paths, and companion scripts (see [mpvc.conf](man/mpvc.conf.html)).
+* **`~/.config/mpvc/mpvc.conf`** — Core settings for `mpvc`, socket paths, and companion scripts (see [mpvc.conf](man/man1/mpvc.conf.html)).
 * **`~/.config/mpv/mpv.conf`** — Playback defaults, audio/video flags, and IPC socket setup for `mpv`.
 * **`~/.config/mpvc/yt-dlp.conf`** — Streaming quality, format selection, and caching rules for `yt-dlp`.
 * **`~/.config/mpvc/bash_aliases.mpvc`** — Optional shell aliases (such as `m` and `mx`) to speed up daily CLI usage.
@@ -31,7 +31,7 @@ If you cloned the repository locally and want your configs to track upstream upd
 ```sh
 cd mpvc/
 mkdir -p ~/.config/mpvc ~/.config/mpv
-ln -sf "\$PWD/docs/config/mpvc.conf" ~/.config/mpvc/
-ln -sf "\$PWD/docs/config/yt-dlp.conf" ~/.config/mpvc/
-ln -sf "\$PWD/docs/config/mpv.conf" ~/.config/mpv/
+ln -sf "$PWD/docs/config/mpvc.conf" ~/.config/mpvc/
+ln -sf "$PWD/docs/config/yt-dlp.conf" ~/.config/mpvc/
+ln -sf "$PWD/docs/config/mpv.conf" ~/.config/mpv/
 ```
