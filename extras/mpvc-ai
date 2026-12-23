@@ -3,7 +3,7 @@
 # @file mpvc-ai
 # @description Sandboxed offline Podman pod wrapper for controlling mpvc via local Ollama + SKILL.md
 # @author gmt4 <gmt4 at github.com> (c) Copyright 2026 GPLv2+
-# @url https://github.com
+# @url https://github.com/gmt4/mpvc/
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
