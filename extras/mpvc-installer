@@ -266,7 +266,15 @@ mpvc_docs()
     mkdir -p "$DOCDIR"
     for doc in ${DOCS};
     do
-        install -vm640 "$(pwd)/$doc" "$DOCDIR/";
+        file="$DOCDIR/${doc##*/}"
+        if [ -f "$(pwd)/$doc" ]; then
+            install -vm640 "$(pwd)/$doc" "$DOCDIR/"
+        else
+            url="$PROGURL/raw/master/$doc"
+            echo " Fetch $file"
+            curl -fsSL -o "$file" "$url"
+            chmod 640 "$file"
+        fi
     done
 }
 
@@ -493,6 +501,12 @@ mpvc_quickstart()
         return 1
     fi
 
+    echo "# Quickstart: Fetching/installing docs..."
+    if ! $SH "$0" docs-user; then
+        echo " ❌ Quickstart failed: 'docs-user' step encountered an error."
+        return 1
+    fi
+
     echo "# Quickstart: Fetching/installing shell completion ..."
     if ! $SH "$0" comp-user; then
         echo "❌ Quickstart failed: 'comp-user' step encountered an error."
@@ -606,8 +620,11 @@ main()
     config)          shift; mpvc_config "$@";;
     lint)            shift; mpvc_lint "$@";;
 
-    comp-user)        shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
-    comp-sys)         shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
+    docs-user)       shift; PREFIX=$HOME $SH "$0" docs;;
+    docs-sys)        shift; PREFIX=/usr/local $SH "$0" docs;;
+
+    comp-user)       shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
+    comp-sys)        shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
 
     man-user)        shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" man;;
     man-sys)         shift; PREFIX=/usr/local $SH "$0" man;;
