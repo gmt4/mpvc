@@ -821,6 +821,26 @@ recently, mainly focused on improving the mpvc-web,
 
 During the last months many things have landed in mpvc, notably documentation, manpages, and shell completions. And also discovered [beets](https://beets.io) which is kind of amazing when combined with `mpvc(1)`.
 
+## Introducing mpvc-ai: controlling mpvc with a local 3B model in Podman, 23 December 2026
+
+Continuing with keeping `mpvc` a plain POSIX shell interface over `mpv`'s JSON IPC socket, I added an experimental script in `extras/mpvc-ai` along with a small `SKILL.md` file.
+
+The idea was to test whether a local 3B model (`qwen2.5-coder:3b` via Ollama) can inspect playback state and run `mpvc` commands without adding Python/Node dependencies or giving the model access to `$HOME`:
+
+- **Shell loop (`sh` + `jq` + `curl`):** `mpvc-ai ask` runs up to 4 turns. Turn 1 uses Ollama's JSON Schema `format` option to force a `{"cmd": "mpvc ..."}` output so the model has to query `mpv` first instead of guessing.
+- **Single-roundtrip IPC queries:** Using `mpvc getm media-title metadata filename path`, it grabs tags, filenames, or `av://lavfi` filter strings in one socket call, deduplicates the JSON with `jq`, and answers on the next turn.
+- **Offline rootless sandbox:** The runner is an ephemeral `--read-only` Alpine container (`--tmpfs /tmp`) sharing a `--network=none --userns=keep-id` Podman pod with Ollama. No host folders are mounted—only the `mpv` socket, `mpvc` (`:ro`), and `SKILL.md` (`:ro`), behind a `case` subcommand allowlist.
+
+Quickstart:
+
+```sh
+./extras/mpvc-ai pull
+./extras/mpvc-ai up
+MPVC_AI_VERBOSE=1 ./extras/mpvc-ai ask "what kind of music is currently playing"
+```
+
+Since `SKILL.md` is plain Markdown, it also works on its own with CLI agents like Claude Code, OpenCode, or Cursor without using Podman.
+
 # The End
 
 Return to the [Start](#logbook)
