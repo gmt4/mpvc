@@ -17,7 +17,7 @@ REPO_DIR=$(CDPATH='' cd -- "$PROGDIR/.." && pwd)
 : "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
 : "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
 : "${MPVC_BIN:=$REPO_DIR/mpvc}"
-: "${MPVC_SKILL:=$REPO_DIR/SKILL.md}"
+: "${MPVC_SKILL:=}"
 
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
@@ -45,6 +45,13 @@ die() { echo "$PROGNAME: $*" >&2; exit 1; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
+
+    if [ -z "${MPVC_SKILL:-}" ]; then
+        for p in "$REPO_DIR/SKILL.md" "$REPO_DIR/docs/SKILL.md"; do
+            [ -r "$p" ] && MPVC_SKILL=$p && break
+        done
+    fi
+
     [ -x "$MPVC_BIN" ] || MPVC_BIN=$(command -v mpvc 2>/dev/null || true)
     [ -n "$MPVC_BIN" ] && [ -x "$MPVC_BIN" ] || die "mpvc binary not found"
     [ -r "$MPVC_SKILL" ] || die "SKILL.md not found at $MPVC_SKILL"
