@@ -89,7 +89,7 @@ mpvc stash apply ambient-waves
 ## 🎛️ Companion Tools
 
 *   **mpvc:** Core CLI interface for absolute playback, queue sequencing, and scripting.
-*   **mpvc-ai:** Experimental natural-language interface using a local 3B model and `SKILL.md` inside an offline Podman pod.
+*   **mpvc-ai:** Experimental LLM interface using a local 3B model and `SKILL.md` inside an offline Podman pod.
 *   **mpvc-fzf:** Interactive fuzzy-finder integration to look up tracks and online streams.
 *   **mpvc-tui:** Terminal-user-interface console to display tracks and desktop notifications.
 *   **mpvc-web:** web-based-interface to manage mpvc from any device running web-browser.
