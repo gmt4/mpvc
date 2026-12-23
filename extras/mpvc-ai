@@ -1,0 +1,312 @@
+#!/usr/bin/env sh
+#
+# @file mpvc-ai
+# @description Sandboxed offline Podman pod wrapper for controlling mpvc via local Ollama + SKILL.md
+# @author gmt4 <gmt4 at github.com> (c) Copyright 2026 GPLv2+
+# @url https://github.com
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+
+set -euf
+
+PROGNAME=${0##*/}
+PROGDIR=$(CDPATH='' cd -- "${0%/*}" && pwd)
+REPO_DIR=$(CDPATH='' cd -- "$PROGDIR/.." && pwd)
+
+: "${XDG_CONFIG_HOME:="$HOME/.config"}"
+: "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
+: "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
+: "${MPVC_BIN:=$REPO_DIR/mpvc}"
+: "${MPVC_SKILL:=$REPO_DIR/SKILL.md}"
+
+: "${MPVC_AI_POD:=mpvc-ai}"
+: "${MPVC_AI_VOL:=mpvc-ollama-models}"
+: "${MPVC_AI_MODEL:=qwen2.5-coder:3b}"
+: "${MPVC_AI_KEEP_ALIVE:=30m}"
+: "${MPVC_AI_OLLAMA_HOST:=127.0.0.1}"
+: "${MPVC_AI_OLLAMA_PORT:=11434}"
+: "${MPVC_AI_OLLAMA_IMG:=docker.io/ollama/ollama:latest}"
+: "${MPVC_AI_AGENT_IMG:=localhost/mpvc-agent:latest}"
+
+usage() {
+    cat >&2 << EOF
+usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>]
+
+  pull          : Build local agent image and download \$MPVC_AI_MODEL ($MPVC_AI_MODEL) (requires network once)
+  up            : Start the offline pod ($MPVC_AI_POD) and local Ollama service
+  down          : Stop and remove the pod and containers
+  status        : Show pod and host mpv socket status
+  shell         : Open an interactive sandboxed shell inside the offline pod
+  ask <prompt>  : Translate a natural-language request via Ollama + SKILL.md and run safe mpvc commands
+EOF
+}
+
+die() { echo "$PROGNAME: $*" >&2; exit 1; }
+
+check_deps() {
+    command -v podman >/dev/null 2>&1 || die "podman is required"
+    [ -x "$MPVC_BIN" ] || MPVC_BIN=$(command -v mpvc 2>/dev/null || true)
+    [ -n "$MPVC_BIN" ] && [ -x "$MPVC_BIN" ] || die "mpvc binary not found"
+    [ -r "$MPVC_SKILL" ] || die "SKILL.md not found at $MPVC_SKILL"
+}
+
+ensure_socket() {
+    if [ ! -S "$MPVC_SOCKET" ]; then
+        echo "$PROGNAME: Starting mpv on $MPVC_SOCKET..." >&2
+        "$MPVC_BIN" -S "$MPVC_SOCKET" mpv
+    fi
+}
+
+ai_pull() {
+    echo "$PROGNAME: Building local $MPVC_AI_AGENT_IMG image..." >&2
+    podman build -t "$MPVC_AI_AGENT_IMG" - << 'EOF' >/dev/null
+FROM docker.io/library/alpine:latest
+RUN apk add --no-cache socat curl jq && \
+    printf '#!/bin/sh\necho "mpv runs on the host, not inside the agent container" >&2\nexit 1\n' > /usr/local/bin/mpv && \
+    chmod +x /usr/local/bin/mpv
+EOF
+
+    echo "$PROGNAME: Pulling $MPVC_AI_MODEL into volume $MPVC_AI_VOL..." >&2
+    podman volume exists "$MPVC_AI_VOL" 2>/dev/null || podman volume create "$MPVC_AI_VOL" >/dev/null
+    podman run --rm \
+        --entrypoint /bin/sh \
+        --userns=keep-id \
+        -e OLLAMA_MODELS=/ollama-models \
+        -v "$MPVC_AI_VOL:/ollama-models" \
+        "$MPVC_AI_OLLAMA_IMG" \
+        -c "ollama serve >/dev/null 2>&1 & pid=\$!; sleep 2; ollama pull '$MPVC_AI_MODEL'; kill \$pid"
+}
+
+ai_up() {
+    podman image exists "$MPVC_AI_AGENT_IMG" 2>/dev/null || die "agent image missing; run '$PROGNAME pull' first"
+    ensure_socket
+    if ! podman pod exists "$MPVC_AI_POD" 2>/dev/null; then
+        podman pod create --name "$MPVC_AI_POD" --network=none --userns=keep-id >/dev/null
+    fi
+    if ! podman container exists "${MPVC_AI_POD}-ollama" 2>/dev/null; then
+        podman run -d --pod "$MPVC_AI_POD" --name "${MPVC_AI_POD}-ollama" \
+            -e OLLAMA_MODELS=/ollama-models \
+            -e OLLAMA_KEEP_ALIVE="$MPVC_AI_KEEP_ALIVE" \
+            -v "$MPVC_AI_VOL:/ollama-models:ro" \
+            "$MPVC_AI_OLLAMA_IMG" >/dev/null
+        sleep 2
+    else
+        podman pod start "$MPVC_AI_POD" >/dev/null
+    fi
+    echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=$MPVC_SOCKET)." >&2
+}
+
+ai_down() {
+    podman pod rm -f "$MPVC_AI_POD" >/dev/null 2>&1 || true
+    echo "$PROGNAME: Pod '$MPVC_AI_POD' removed." >&2
+}
+
+ai_status() {
+    podman pod ps --filter "name=$MPVC_AI_POD"
+    [ -S "$MPVC_SOCKET" ] && echo "Socket: $MPVC_SOCKET (active)" || echo "Socket: $MPVC_SOCKET (missing)"
+}
+
+ai_shell() {
+    ai_up
+    podman run --rm -it \
+        --pod "$MPVC_AI_POD" \
+        --read-only \
+        --tmpfs /tmp \
+        -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
+        -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
+        -v "$PROGDIR/$PROGNAME:/usr/local/bin/mpvc-ai:ro" \
+        -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
+        -e MPVC_SOCKET=/tmp/mpvsocket0 \
+        -e HOME=/tmp \
+        -w /workspace \
+        "$MPVC_AI_AGENT_IMG" \
+        sh
+}
+
+ai_ask() {
+    [ $# -gt 0 ] || die "missing prompt (see '$PROGNAME help')"
+    prompt="$*"
+    ai_up
+
+    podman run --rm -i \
+        --pod "$MPVC_AI_POD" \
+        --read-only \
+        --tmpfs /tmp \
+        -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
+        -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
+        -v "$PROGDIR/$PROGNAME:/usr/local/bin/mpvc-ai:ro" \
+        -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
+        -e MPVC_SOCKET=/tmp/mpvsocket0 \
+        -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
+        -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
+        -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
+        -e MPVC_AI_VERBOSE="${MPVC_AI_VERBOSE:-0}" \
+        -e QUIETFLAG="${QUIETFLAG:-1}" \
+        -e PROMPT="$prompt" \
+        -e HOME=/tmp \
+        -w /workspace \
+        "$MPVC_AI_AGENT_IMG" \
+        mpvc-ai _loop
+}
+
+# --- Sandboxed Container Agent Functions ---
+
+ai_agent_chat() {
+    messages_json=$1
+    schema_json=$2
+    api_path="/api/chat"
+    endpoint="http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}${api_path}"
+
+    payload=$(jq -n \
+        --arg model "$MPVC_AI_MODEL" \
+        --argjson msgs "$messages_json" \
+        --argjson fmt "$schema_json" \
+        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 120}, messages: $msgs}')
+
+    curl -sS "$endpoint" -d "$payload" | jq -r '.message.content'
+}
+
+ai_agent_exec() {
+    raw_cmd=$1
+
+    eval "set -- $(printf '%s' "$raw_cmd" | awk '{
+        n = split($0, a, "\"")
+        for (i = 1; i <= n; i++) {
+            if (i % 2 == 1) {
+                m = split(a[i], w, /[ \t]+/)
+                for (j = 1; j <= m; j++) if (w[j] != "") {
+                    gsub(/\x27/, "\x27\\\x27\x27", w[j])
+                    printf "\x27%s\x27 ", w[j]
+                }
+            } else {
+                gsub(/\x27/, "\x27\\\x27\x27", a[i])
+                printf "\x27%s\x27 ", a[i]
+            }
+        }
+    }')"
+
+    [ "${1:-}" = "mpvc" ] || die "blocked: command must start with mpvc ($raw_cmd)"
+
+    sub=${2:-}
+    case "$sub" in
+        -V) sub="volume" ;;
+    esac
+
+    case "$sub" in
+        getm|getr|get|status|lofi|hifi|playlist|fullplaylist|toggle|play|pause|stop|next|prev|vol|volume|mute|add|playnext|playnow|splay|sPlay|clistn|cplay|observem|socklista)
+            set +e
+            raw_out=$("$@" 2>&1)
+            rc=$?
+            set -e
+
+            # Compact NDJSON responses (strip request_id/error boilerplate & deduplicate identical values)
+            out=$(printf '%s\n' "$raw_out" | jq -sc '
+                if length > 0 and all(type == "object" and has("error")) then
+                    map(if .error == "success" then .data else . end) | unique
+                else
+                    empty
+                end
+            ' 2>/dev/null || true)
+            [ -n "$out" ] || out=$raw_out
+
+            out=$(printf '%s' "$out" | head -c 2048)
+            printf 'Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
+            ;;
+        *)
+            die "blocked by allowlist: $raw_cmd"
+            ;;
+    esac
+}
+
+ai_agent_loop() {
+    [ -r /workspace/SKILL.md ] || die "SKILL.md missing inside container"
+    skill=$(cat /workspace/SKILL.md)
+
+    # Single static system prompt preserves Ollama KV cache across all steps
+    sys_prompt="You are an mpvc agent. Respond ONLY with a single JSON object.
+    - When you need data or to perform an action: {\"cmd\": \"mpvc <subcommand> [args]\"}
+    - Once you have read command output and are ready to reply: {\"answer\": \"<concise 1-2 sentence response>\"}
+
+    Rules:
+    - Base track facts strictly on command outputs, using musical knowledge of the artist, title, or audio source to describe the genre/style naturally.
+
+    $skill"
+
+    schema_step1='{"type":"object","properties":{"cmd":{"type":"string"}},"required":["cmd"],"additionalProperties":false}'
+    schema_followup='{"type":"object","properties":{"cmd":{"type":"string"},"answer":{"type":"string"}},"additionalProperties":false}'
+
+    messages=$(jq -n \
+        --arg sys "$sys_prompt" \
+        --arg usr "${PROMPT:-}
+            (Step 1: respond ONLY with {\"cmd\": \"mpvc ...\"})" \
+                '[{role: "system", content: $sys}, {role: "user", content: $usr}]')
+
+    step=0
+    max_steps=4
+    while [ "$step" -lt "$max_steps" ]; do
+        step=$((step + 1))
+
+        if [ "$step" -eq 1 ]; then
+            schema=$schema_step1
+        else
+            schema=$schema_followup
+        fi
+
+        reply=$(ai_agent_chat "$messages" "$schema")
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "Model [$step/$max_steps]: $reply" >&2
+
+        answer=$(printf '%s' "$reply" | jq -r '.answer // empty')
+        cmd=$(printf '%s' "$reply" | jq -r '.cmd // empty')
+
+        if [ -n "$answer" ]; then
+            if [ "$step" -eq 1 ]; then
+                messages=$(printf '%s' "$messages" | jq \
+                    --arg asst "$reply" \
+                    '. + [{role: "assistant", content: $asst}, {role: "user", content: "Error: run an mpvc command first before answering."}]')
+                continue
+            fi
+            printf '%s\n' "$answer"
+            return 0
+        fi
+
+        [ -n "$cmd" ] || die "invalid model JSON ($reply)"
+        echo "Agent [$step/$max_steps]: $cmd" >&2
+
+        obs=$(ai_agent_exec "$cmd")
+        if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
+            printf '%s\n' "$obs" >&2
+        else
+            preview=$(printf '%s' "$obs" | tr '\n' ' ' | cut -c 1-140)
+            echo "  -> $preview" >&2
+        fi
+
+        messages=$(printf '%s' "$messages" | jq \
+            --arg asst "$reply" \
+            --arg obs "$obs
+Respond with {\"answer\": \"...\"} or another {\"cmd\": \"...\"}." \
+            '. + [{role: "assistant", content: $asst}, {role: "user", content: $obs}]')
+    done
+
+    die "reached max steps ($max_steps) without a final answer"
+}
+
+main()
+{
+    case "${1:-help}" in
+        _loop)  ai_agent_loop; exit 0 ;;
+    esac
+
+    check_deps
+    case "${1:-help}" in
+        pull)   ai_pull ;;
+        up)     ai_up ;;
+        down)   ai_down ;;
+        status) ai_status ;;
+        shell)  ai_shell ;;
+        ask)    shift; ai_ask "$@" ;;
+        -h|--help|help) usage ;;
+        *)      usage; exit 1 ;;
+    esac
+}
+
+main "$@"
