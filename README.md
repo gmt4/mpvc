@@ -132,8 +132,9 @@ mpvc stash apply ambient-waves
 
 ## ⚙️ System Requirements
 
-*   **Required:** POSIX-compliant shell (`sh`), `mpv`, `socat`.
-*   **Recommended:** `fzf`, `yt-dlp`, `mpv-mpris`.
+*  **Required:** POSIX-compliant shell (`sh`), `mpv`, `socat`.
+*  **Recommended:** `fzf`, `yt-dlp`, `mpv-mpris`, `podman` (for `mpvc-ai`).
+
 
 *For package manager setups or troubleshooting tips, consult the **[Prerequisites Guide in docs/README.md](docs/README.md#requirements)**.*
 
