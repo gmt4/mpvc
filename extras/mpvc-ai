@@ -33,6 +33,7 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_AI_AGENT_IMG:=localhost/mpvc-agent:latest}"
 
 die() { echo "$PROGNAME: $*" >&2; exit 1; }
+info() { [ "$QUIETFLAG" = "1" ] || echo "$PROGNAME: $*" >&2; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
@@ -43,8 +44,8 @@ check_deps() {
 }
 
 ensure_socket() {
-    if [ ! -S "$MPVC_SOCKET" ]; then
-        echo "$PROGNAME: Starting mpv on $MPVC_SOCKET..." >&2
+    if ! "$MPVC_BIN" -S "$MPVC_SOCKET" status >/dev/null 2>&1; then
+        rm -f "$MPVC_SOCKET"
         "$MPVC_BIN" -S "$MPVC_SOCKET" mpv
     fi
 }
