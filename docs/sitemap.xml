@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url>
+<loc>https://gmt4.github.io/mpvc/configuration.html</loc>
+</url>
+<url>
+<loc>https://gmt4.github.io/mpvc/documentation.html</loc>
+</url>
+<url>
 <loc>https://gmt4.github.io/mpvc/get-started.html</loc>
 </url>
 <url>
@@ -11,6 +17,9 @@
 </url>
 <url>
 <loc>https://gmt4.github.io/mpvc/logbook.html</loc>
+</url>
+<url>
+<loc>https://gmt4.github.io/mpvc/man/man1/mpvc-ai.html</loc>
 </url>
 <url>
 <loc>https://gmt4.github.io/mpvc/man/man1/mpvc-autopilot.html</loc>
