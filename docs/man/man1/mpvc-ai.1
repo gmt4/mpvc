@@ -1,0 +1,119 @@
+.\"
+.\" Define V font for inline verbatim, using C font in formats
+.\" that render this, and otherwise B font.
+.ie "\f[CB]x\f[]"x" \{\
+. ftr V B
+. ftr VI BI
+. ftr VB B
+. ftr VBI BI
+.\}
+.el \{\
+. ftr V CR
+. ftr VI CI
+. ftr VB CB
+. ftr VBI CBI
+.\}
+.TH "mpvc-ai" "1" "December, 2026" "" ""
+.hy
+.SH NAME
+.PP
+mpvc-ai -- Offline Podman wrapper for controlling mpvc with a local LLM
+.SH SYNOPSIS
+.PP
+\f[B]mpvc-ai\f[R] [\f[I]command\f[R]] [\f[I]prompt\f[R]]
+.SH DESCRIPTION
+.PP
+\f[B]mpvc-ai\f[R] lets you control a local \f[V]mpv\f[R] instance using
+natural language.
+It runs a local Ollama model inside an air-gapped Podman pod
+(\f[V]--network=none\f[R]) alongside a read-only Alpine agent container
+that reads \f[V]SKILL.md\f[R] and executes only allowlisted
+\f[V]mpvc\f[R] subcommands over the host Unix socket.
+.SH COMMANDS
+.IP \[bu] 2
+\f[B]pull\f[R]: Builds the local agent container image and downloads the
+Ollama model into a Podman volume (the only step requiring internet
+access).
+.IP \[bu] 2
+\f[B]up\f[R]: Starts the offline Podman pod and background Ollama
+service, launching \f[V]mpv\f[R] on the host socket if needed.
+.IP \[bu] 2
+\f[B]down\f[R]: Stops and removes the Podman pod and its containers.
+.IP \[bu] 2
+\f[B]status\f[R]: Prints the Podman pod state and checks whether the
+host \f[V]mpv\f[R] socket exists.
+.IP \[bu] 2
+\f[B]shell\f[R]: Opens an interactive shell inside the read-only
+sandboxed container.
+.IP \[bu] 2
+\f[B]ask\f[R] \f[I]prompt\f[R]: Sends a natural-language request to the
+local model and runs the resulting safe \f[V]mpvc\f[R] commands (up to 4
+reasoning steps).
+.IP \[bu] 2
+\f[B]-h, --help, help\f[R]: Prints the usage summary and exits.
+.SH ENVIRONMENT
+.IP \[bu] 2
+\f[B]MPVC_AI_MODEL\f[R]: Ollama model tag to pull and query.
+Defaults to \f[V]qwen2.5-coder:3b\f[R].
+.IP \[bu] 2
+\f[B]MPVC_AI_VERBOSE\f[R]: Set to \f[V]1\f[R] to print raw model JSON
+responses and full command outputs to stderr during \f[V]ask\f[R].
+Defaults to \f[V]0\f[R].
+.IP \[bu] 2
+\f[B]QUIETFLAG\f[R]: Controls \f[V]mpvc\f[R] output verbosity inside the
+agent container (\f[V]1\f[R] for quiet, \f[V]0\f[R] for normal output).
+Defaults to \f[V]1\f[R].
+.IP \[bu] 2
+\f[B]MPVC_SOCKET\f[R]: Path to the host \f[V]mpv\f[R] IPC socket mounted
+into the container.
+Defaults to \f[V]$XDG_CONFIG_HOME/mpvc/mpvsocket0\f[R]
+(\f[V]\[ti]/.config/mpvc/mpvsocket0\f[R]).
+.IP \[bu] 2
+\f[B]MPVC_SKILL\f[R]: Custom path to the \f[V]SKILL.md\f[R] prompt file.
+Auto-detected from \f[V]$REPO_DIR/SKILL.md\f[R] or
+\f[V]$REPO_DIR/docs/SKILL.md\f[R] if unset.
+.IP \[bu] 2
+\f[B]MPVC_AI_KEEP_ALIVE\f[R]: Duration Ollama keeps the model loaded in
+memory between requests.
+Defaults to \f[V]30m\f[R].
+.IP \[bu] 2
+\f[B]MPVC_AI_POD\f[R]: Name of the offline Podman pod.
+Defaults to \f[V]mpvc-ai\f[R].
+.IP \[bu] 2
+\f[B]MPVC_AI_VOL\f[R]: Name of the Podman volume storing pulled Ollama
+models.
+Defaults to \f[V]mpvc-ollama-models\f[R].
+.SH EXAMPLES
+.PP
+Download the model and build the local container image:
+.IP
+.nf
+\f[C]
+$ mpvc-ai pull
+\f[R]
+.fi
+.PP
+Send a natural-language playback request with verbose agent output:
+.IP
+.nf
+\f[C]
+$ MPVC_AI_VERBOSE=1 mpvc-ai ask \[dq]play some lofi and set volume to 40\[dq]
+\f[R]
+.fi
+.SH FILES
+.IP \[bu] 2
+\f[V]\[ti]/.config/mpvc/mpvsocket0\f[R]: Default \f[V]mpv\f[R] IPC
+socket mounted into the agent container.
+.IP \[bu] 2
+\f[V]SKILL.md\f[R]: Instruction file mounted read-only into
+\f[V]/workspace/SKILL.md\f[R] to guide model command selection.
+.SH SEE ALSO
+.PP
+mpv(1), mpvc(1), mpvc-fzf(1), mpvc-tui(1), mpvc-web(1)
+.SH AUTHOR
+.PP
+Manual written by gmt4.
+See the mpvc repository (https://github.com) for more information.
+.SH REPORTING BUGS
+.PP
+Report bugs on the mpvc issue tracker (https://github.com).
