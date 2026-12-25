@@ -489,6 +489,7 @@ mpvc_get_playlist() {
             split(firstlast, flarray, " ")
             first=flarray[1]; last=flarray[2]
         }
+
         function truncate(str)
         {
             trunclen=cols - (length("123 ")+length(" ...\n"))
@@ -521,30 +522,35 @@ mpvc_get_playlist() {
             lid = NR - 1
             if (!(first <= lid && lid <= last))
                 next
-            sub("^ ","",$0)
-            lines[++nlines]=$0
-            urls=urls" \""$0"\""
+            sub("^ ", "", $0)
+            lines[++nlines] = $0
+            if ($0 ~ /^https?:\/\//) {
+                u = $0
+                gsub(/\047/, "\047\\\047\047", u)
+                urls = urls " \047" u "\047"
+            }
         }
 
         END {
-            ntitles=split(mpvc_ytquery(urls), titles, "\n")
-            for (nr=1; nr<=nlines; nr++)
-            {
-               lid = first + nr - 1
-               line=lines[nr]
-               title=titles[nr]
+            if (urls != "")
+                split(mpvc_ytquery(urls), titles, "\n")
+            for (nr = 1; nr <= nlines; nr++) {
+                lid = first + nr - 1
+                title = lines[nr]
+                if (title ~ /^https?:\/\//)
+                    title = titles[++tidx]
+                else if (title !~ /^[a-zA-Z0-9+.-]+:\/\//)
+                    sub(/^.*\//, "", title)
 
-               fmtstr="%2d  %s"
-               color_entry = (lpos == lid && !ENVIRON["NO_COLOR"])
-               if (color_entry)
-               {
-                   ytcmd=sprintf("%s cmd expand-text \\${percent-pos}", mpvc)
-                   ytcmd | getline pct
-                   nchars=int((cols-(length(lid)+1+1+1)) * (pct/100))
-                   fmtstr="\033[7m%2d  %-"nchars"s\033[0m"
-               }
-               line=sprintf(fmtstr, lid, truncate(title))
-               print line
+                fmtstr = "%2d %s"
+                if (lpos == lid && !ENVIRON["NO_COLOR"]) {
+                    ytcmd = sprintf("%s cmd expand-text \\${percent-pos}", mpvc)
+                    ytcmd | getline pct
+                    close(ytcmd)
+                    nchars = int((cols - (length(lid) + 3)) * (pct / 100))
+                    fmtstr = "\033[7m%2d %-" nchars "s\033[0m"
+                }
+                print sprintf(fmtstr, lid, truncate(title))
             }
         }
     '
