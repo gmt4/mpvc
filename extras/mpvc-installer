@@ -620,8 +620,8 @@ main()
     config)          shift; mpvc_config "$@";;
     lint)            shift; mpvc_lint "$@";;
 
-    docs-user)       shift; PREFIX=$HOME $SH "$0" docs;;
-    docs-sys)        shift; PREFIX=/usr/local $SH "$0" docs;;
+    docs-user)      shift; DOCDIR="$XDG_DATA_HOME/mpvc/docs" $SH "$0" docs;;
+    docs-sys)       shift; DOCDIR="/usr/local/share/doc/mpvc" $SH "$0" docs;;
 
     comp-user)       shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
     comp-sys)        shift; MANDIR="$XDG_DATA_HOME/man/man1" $SH "$0" comp;;
