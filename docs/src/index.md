@@ -1,8 +1,9 @@
 ---
 layout: default
-title: "mpvc | A fast, mpc-like control interface for the mpv media player."
-description: "A fast, cross-platform mpc-like control interface for mpv. Manage playlists, streaming links, and volume natively using POSIX shell pipelines."
-image: "/assets/mpvc-tui.png"
+title: Home
+nav_order: 1
+description: A fast, cross-platform mpc-like control interface for mpv. Manage playlists, streaming links, and volume natively using POSIX shell pipelines.
+image: /assets/mpvc-tui.png
 last_modified_date: 2026-12-25
 ---
 

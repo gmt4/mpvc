@@ -1,4 +1,18 @@
 .\"
+.\" Define V font for inline verbatim, using C font in formats
+.\" that render this, and otherwise B font.
+.ie "\f[CB]x\f[]"x" \{\
+. ftr V B
+. ftr VI BI
+. ftr VB B
+. ftr VBI BI
+.\}
+.el \{\
+. ftr V CR
+. ftr VI CI
+. ftr VB CB
+. ftr VBI CBI
+.\}
 .TH "mpvc-autopilot" "1" "December, 2026" "" ""
 .hy
 .SH NAME
@@ -32,10 +46,10 @@ background tracks during set hours.
 Set the loop operation mode.
 Available modes:
 .IP \[bu] 2
-\f[C]mpvcap_autostart\f[R]: (Default) Toggles play/pause when a device
+\f[V]mpvcap_autostart\f[R]: (Default) Toggles play/pause when a device
 IP enters or leaves the local network.
 .IP \[bu] 2
-\f[C]mpvcap_autopilot\f[R]: Continuously injects and plays random
+\f[V]mpvcap_autopilot\f[R]: Continuously injects and plays random
 background tracks from your media directory.
 .TP
 -C CMD

@@ -1,4 +1,18 @@
 .\"
+.\" Define V font for inline verbatim, using C font in formats
+.\" that render this, and otherwise B font.
+.ie "\f[CB]x\f[]"x" \{\
+. ftr V B
+. ftr VI BI
+. ftr VB B
+. ftr VBI BI
+.\}
+.el \{\
+. ftr V CR
+. ftr VI CI
+. ftr VB CB
+. ftr VBI CBI
+.\}
 .TH "mpvc.conf" "5" "April 2026" "" ""
 .hy
 .SH NAME
@@ -7,7 +21,7 @@ mpvc.conf - Configuration file for mpvc
 .SH DESCRIPTION
 .PP
 The \f[B]mpvc.conf\f[R] file serves as the unified configuration profile
-and text layout interface for the \f[C]mpvc(1)\f[R].
+and text layout interface for the \f[V]mpvc(1)\f[R].
 .PP
 Because the ecosystem is written entirely in POSIX shell scripting, the
 configuration file is parsed by directly sourcing it into the
@@ -22,74 +36,74 @@ This section defines the mpvc(1) configuration variables.
 .TP
 MPVC_MPV
 Defines the executable binary name or path for the core player engine.
-Defaults to \f[C]mpv\f[R].
+Defaults to \f[V]mpv\f[R].
 .TP
 MPVC_SOCAT
 Defines the executable binary name or path used to stream JSON data over
 unix sockets.
-Defaults to \f[C]socat\f[R].
+Defaults to \f[V]socat\f[R].
 .TP
 MPVC_LOCAL_CACHE
-Boolean flag switch (\f[C]true\f[R] or \f[C]false\f[R]) controlling
+Boolean flag switch (\f[V]true\f[R] or \f[V]false\f[R]) controlling
 whether regional caching routines are activated during playback
 sequences.
 .TP
 MPVC_FMTSTR, MPVC_FMTSTR_LOFI
-Customizes the output of the \f[C]mpvc [status]\f[R] command to display
+Customizes the output of the \f[V]mpvc [status]\f[R] command to display
 a summary of the mpv playing state, shown by the rest of tools.
 .SS Formatting String Tokens
 .PP
-The status strings (\f[C]MPVC_FMTSTR\f[R] and
-\f[C]MPVC_FMTSTR_LOFI\f[R]) parse the following tokens dynamically at
-runtime to generate the \f[C]mpvc [status]\f[R] terminal layout view:
+The status strings (\f[V]MPVC_FMTSTR\f[R] and
+\f[V]MPVC_FMTSTR_LOFI\f[R]) parse the following tokens dynamically at
+runtime to generate the \f[V]mpvc [status]\f[R] terminal layout view:
 .IP \[bu] 2
-\f[C]%status%\f[R] : Active player state icon or text (e.g., Playing,
+\f[V]%status%\f[R] : Active player state icon or text (e.g., Playing,
 Paused).
 .IP \[bu] 2
-\f[C]%statuslofi%\f[R] : Stream-specific processing states.
+\f[V]%statuslofi%\f[R] : Stream-specific processing states.
 .IP \[bu] 2
-\f[C]%title%\f[R] : Metadata title track string of the current media
+\f[V]%title%\f[R] : Metadata title track string of the current media
 file.
 .IP \[bu] 2
-\f[C]%percentage%%\f[R] : Numerical percentage tracking playback
+\f[V]%percentage%%\f[R] : Numerical percentage tracking playback
 progress.
 .IP \[bu] 2
-\f[C]%length%\f[R] : Total temporal duration length of the active track
+\f[V]%length%\f[R] : Total temporal duration length of the active track
 asset.
 .IP \[bu] 2
-\f[C]%position%\f[R] : Index tracking the numerical item number of the
+\f[V]%position%\f[R] : Index tracking the numerical item number of the
 track.
 .IP \[bu] 2
-\f[C]%playlistlength%\f[R] : Cumulative count tracking total track
+\f[V]%playlistlength%\f[R] : Cumulative count tracking total track
 objects in queue.
 .IP \[bu] 2
-\f[C]%=chapter%\f[R] : Numeric label naming the current playing chapter
+\f[V]%=chapter%\f[R] : Numeric label naming the current playing chapter
 layer.
 .IP \[bu] 2
-\f[C]/%chapters%\f[R] : Total embedded chapter segments discovered in
+\f[V]/%chapters%\f[R] : Total embedded chapter segments discovered in
 media container.
 .IP \[bu] 2
-\f[C]%mutelofi%\f[R] : Toggle status indicator flagging audio muting
+\f[V]%mutelofi%\f[R] : Toggle status indicator flagging audio muting
 behaviors.
 .IP \[bu] 2
-\f[C]%volume%%\f[R] : Current audio speaker sound level gain percentage
+\f[V]%volume%%\f[R] : Current audio speaker sound level gain percentage
 metrics.
 .IP \[bu] 2
-\f[C]%shufflelofi%\f[R] : Tracks if random shuffling behaviors are
+\f[V]%shufflelofi%\f[R] : Tracks if random shuffling behaviors are
 enabled.
 .IP \[bu] 2
-\f[C]%ablooplofi%\f[R] : Displays segment loop hooks.
+\f[V]%ablooplofi%\f[R] : Displays segment loop hooks.
 .IP \[bu] 2
-\f[C]%singlelofi%\f[R] : Tracks if a single file loop freeze constraint
+\f[V]%singlelofi%\f[R] : Tracks if a single file loop freeze constraint
 is active.
 .IP \[bu] 2
-\f[C]%repeatlofi%\f[R] : Tracks if playlist wrapper re-looping sequences
+\f[V]%repeatlofi%\f[R] : Tracks if playlist wrapper re-looping sequences
 are active.
 .IP \[bu] 2
-\f[C]%idlelofi%\f[R] : Displays if player engines are idling without an
+\f[V]%idlelofi%\f[R] : Displays if player engines are idling without an
 active container.
 .IP \[bu] 2
-\f[C]%videolofi%\f[R] : Video layer processing status symbols.
+\f[V]%videolofi%\f[R] : Video layer processing status symbols.
 .SS MPVC-TUI
 .PP
 This section configures terminal environment variables and scaling
@@ -108,9 +122,9 @@ execution properties for the interactive search interface
 .TP
 MPVC_TERM
 Defines the system terminal emulator tool launched to spawn detached
-windows when passing the selection flag \f[C]-x\f[R] or
-\f[C]launch\f[R].
-Defaults to \f[C]xterm\f[R].
+windows when passing the selection flag \f[V]-x\f[R] or
+\f[V]launch\f[R].
+Defaults to \f[V]xterm\f[R].
 .TP
 MPVC_FZF_INVID_URL
 Stores your preferred URL address link pointing to a public or
@@ -125,15 +139,15 @@ interface controller \f[B]mpvc-web\f[R](1).
 MPVC_WEB_PORT
 Specifies the default plaintext HTTP listening network port assigned to
 the web gateway server daemon.
-Defaults to \f[C]8888\f[R].
+Defaults to \f[V]8888\f[R].
 .TP
 MPVC_WEB_SSL_PORT
 Declares the network port assigned to handle secure, encrypted HTTPS
 client browser connections.
-Defaults to \f[C]8443\f[R].
+Defaults to \f[V]8443\f[R].
 .TP
 MPVC_WEB_THUMBNAIL_ENABLE
-Boolean flag switch (\f[C]true\f[R] or \f[C]false\f[R]) controlling
+Boolean flag switch (\f[V]true\f[R] or \f[V]false\f[R]) controlling
 whether the web frontend interface actively pulls, parses, and shows
 media artwork thumbnail images over the network dashboard.
 .TP
@@ -141,7 +155,7 @@ MPVC_WEB_HTML_REFRESH
 Establishes a time interval integer (measured in seconds) instructing
 client web browsers how frequently to automatically reload the page
 interface state to stay synchronized with track changes.
-Defaults to \f[C]240\f[R].
+Defaults to \f[V]240\f[R].
 .SH SEE ALSO
 .PP
 mpv(1), mpvc(1), mpvc-fzf(1), mpvc-tui(1), mpvc-web(1), mpvc-index,
