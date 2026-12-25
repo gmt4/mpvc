@@ -186,7 +186,7 @@ ai_agent_exec() {
     esac
 
     case "$sub" in
-        getm|getr|get|status|lofi|hifi|playlist|fullplaylist|toggle|play|pause|stop|next|prev|vol|volume|mute|add|playnext|playnow|splay|sPlay|clistn|cplay|socklista)
+        getm|getr|get|status|playlist|fullplaylist|toggle|play|pause|stop|next|prev|vol|volume|mute|add|playnext|playnow|splay|sPlay|clistn|cplay|socklista)
             set +e
             raw_out=$("$@" 2>&1)
             rc=$?
