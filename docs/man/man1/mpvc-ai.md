@@ -62,9 +62,9 @@ mpv(1), mpvc(1), mpvc-fzf(1), mpvc-tui(1), mpvc-web(1)
 
 # AUTHOR
 
-Manual written by gmt4. See the [mpvc repository](https://github.com "gmt4/mpvc GitHub repository") for more information.
+Manual written by gmt4. See the [mpvc repository](https://github.com/gmt4/mpvc "gmt4/mpvc GitHub repository") for more information.
 
 # REPORTING BUGS
 
-Report bugs on the [mpvc issue tracker](https://github.com "gmt4/mpvc GitHub issues").
+Report bugs on the [mpvc issue tracker](https://github.com/gmt4/mpvc "gmt4/mpvc GitHub issues").
 
