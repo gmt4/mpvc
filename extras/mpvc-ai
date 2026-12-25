@@ -20,6 +20,7 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
 : "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
 : "${MPVC_BIN:=$(command -v mpvc 2>/dev/null || printf '%s' "$PROGDIR/../mpvc")}"
+: "${MPVC_AI_BIN:=$(command -v -- "$0")}"
 : "${MPVC_SKILL:=$XDG_DATA_HOME/mpvc/docs/SKILL.md}"
 
 : "${MPVC_AI_POD:=mpvc-ai}"
@@ -105,7 +106,7 @@ ai_shell() {
         --tmpfs /tmp \
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
         -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
-        -v "$PROGDIR/$PROGNAME:/usr/local/bin/mpvc-ai:ro" \
+        -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e HOME=/tmp \
@@ -125,7 +126,7 @@ ai_ask() {
         --tmpfs /tmp \
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
         -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
-        -v "$PROGDIR/$PROGNAME:/usr/local/bin/mpvc-ai:ro" \
+        -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
@@ -295,7 +296,7 @@ usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>] # @version $PROGVERSIO
   -sh|shell    : Open sandboxed container shell
   -u|up        : Start offline pod and service
   -v|verbose   : Print raw JSON and outputs
-*tips: If unsure where to start, run: $PROGNAME pull && $PROGNAME "play lofi"
+*tips: If unsure where to start, run: $PROGNAME pull && $PROGNAME ask "play lofi"
 EOF
     exit 0
 }
