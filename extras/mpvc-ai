@@ -10,14 +10,17 @@
 set -euf
 
 PROGNAME=${0##*/}
-PROGDIR=$(CDPATH='' cd -- "${0%/*}" && pwd)
-REPO_DIR=$(CDPATH='' cd -- "$PROGDIR/.." && pwd)
+PROGDIR=${0%/*}
+PROGVERSION="v2.0"
+PROGAUTHOR=gmt4
+PROGURL="https://github.com/gmt4/mpvc"
 
 : "${XDG_CONFIG_HOME:="$HOME/.config"}"
+: "${XDG_DATA_HOME:="$HOME/.local/share"}"
 : "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
 : "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
-: "${MPVC_BIN:=$REPO_DIR/mpvc}"
-: "${MPVC_SKILL:=}"
+: "${MPVC_BIN:=$(command -v mpvc 2>/dev/null || printf '%s' "$PROGDIR/../mpvc")}"
+: "${MPVC_SKILL:=$XDG_DATA_HOME/mpvc/docs/SKILL.md}"
 
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
@@ -28,29 +31,10 @@ REPO_DIR=$(CDPATH='' cd -- "$PROGDIR/.." && pwd)
 : "${MPVC_AI_OLLAMA_IMG:=docker.io/ollama/ollama:latest}"
 : "${MPVC_AI_AGENT_IMG:=localhost/mpvc-agent:latest}"
 
-usage() {
-    cat >&2 << EOF
-usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>]
-
-  pull          : Build local agent image and download \$MPVC_AI_MODEL ($MPVC_AI_MODEL) (requires network once)
-  up            : Start the offline pod ($MPVC_AI_POD) and local Ollama service
-  down          : Stop and remove the pod and containers
-  status        : Show pod and host mpv socket status
-  shell         : Open an interactive sandboxed shell inside the offline pod
-  ask <prompt>  : Translate a natural-language request via Ollama + SKILL.md and run safe mpvc commands
-EOF
-}
-
 die() { echo "$PROGNAME: $*" >&2; exit 1; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
-
-    if [ -z "${MPVC_SKILL:-}" ]; then
-        for p in "$REPO_DIR/SKILL.md" "$REPO_DIR/docs/SKILL.md"; do
-            [ -r "$p" ] && MPVC_SKILL=$p && break
-        done
-    fi
 
     [ -x "$MPVC_BIN" ] || MPVC_BIN=$(command -v mpvc 2>/dev/null || true)
     [ -n "$MPVC_BIN" ] && [ -x "$MPVC_BIN" ] || die "mpvc binary not found"
@@ -297,23 +281,50 @@ Respond with {\"answer\": \"...\"} or another {\"cmd\": \"...\"}." \
     die "reached max steps ($max_steps) without a final answer"
 }
 
+usage()
+{
+    cat << EOF
+usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>] # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
+  -a|ask <txt> : Send prompt to local model
+  -d|down      : Stop pod and containers
+  -h|help      : Show this help text
+  -m|model <m> : Set Ollama model [$MPVC_AI_MODEL]
+  -p|pull      : Build image and fetch model
+  -s|status    : Check pod and socket state
+  -S|socket <p>: Set mpv socket [$MPVC_SOCKET]
+  -sh|shell    : Open sandboxed container shell
+  -u|up        : Start offline pod and service
+  -v|verbose   : Print raw JSON and outputs
+*tips: If unsure where to start, run: $PROGNAME pull && $PROGNAME "play lofi"
+EOF
+    exit 0
+}
+
 main()
 {
-    case "${1:-help}" in
-        _loop)  ai_agent_loop; exit 0 ;;
+    case "${1:-}" in
+        _loop) ai_agent_loop; exit 0 ;;
     esac
 
-    check_deps
-    case "${1:-help}" in
-        pull)   ai_pull ;;
-        up)     ai_up ;;
-        down)   ai_down ;;
-        status) ai_status ;;
-        shell)  ai_shell ;;
-        ask)    shift; ai_ask "$@" ;;
-        -h|--help|help) usage ;;
-        *)      usage; exit 1 ;;
-    esac
+    [ $# -eq 0 ] && usage
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -S|socket)  MPVC_SOCKET="${2:?missing socket}"; shift 2 ;;
+            -m|model)   MPVC_AI_MODEL="${2:?missing model}"; shift 2 ;;
+            -v|verbose) MPVC_AI_VERBOSE=1; shift ;;
+            -q|quiet)   QUIETFLAG=1; shift ;;
+            -V|normal)  QUIETFLAG=0; shift ;;
+            -h|help)    usage ;;
+            -a|ask)     shift; check_deps; ai_ask "$@"; exit 0 ;;
+            -p|pull)    shift; check_deps; ai_pull; exit 0 ;;
+            -u|up)      shift; check_deps; ai_up; exit 0 ;;
+            -d|down)    shift; check_deps; ai_down; exit 0 ;;
+            -s|status)  shift; check_deps; ai_status; exit 0 ;;
+            -sh|shell)  shift; check_deps; ai_shell; exit 0 ;;
+            *)          usage ;;
+        esac
+    done
 }
 
 main "$@"
