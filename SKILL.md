@@ -19,7 +19,7 @@ Send commands over the mounted Unix domain socket (`~/.config/mpvc/mpvsocket0` b
   - Player state: `pause`, `volume`, `mute`, `playback-time`, `duration`, `playlist-pos`, `playlist-count`
   - Discovery: `property-list`
 - Single field: `mpvc get <property>` | `mpvc getr <property>`
-- Queue & audio profile: `mpvc playlist` | `mpvc fullplaylist` | `mpvc status` | `mpvc socklista` | `mpvc lofi` | `mpvc hifi`
+- Queue & audio profile: `mpvc playlist` | `mpvc fullplaylist` | `mpvc status` | `mpvc socklista`
 
 ## Playback & Audio
 - Queueing: `mpvc add <file-or-url>` | `mpvc playnext <file-or-url>` | `mpvc playnow <file-or-url>`
