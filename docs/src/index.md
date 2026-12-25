@@ -3,7 +3,7 @@ layout: default
 title: "mpvc | A fast, mpc-like control interface for the mpv media player."
 description: "A fast, cross-platform mpc-like control interface for mpv. Manage playlists, streaming links, and volume natively using POSIX shell pipelines."
 image: "/assets/mpvc-tui.png"
-last_modified_date: 2026-09-26
+last_modified_date: 2026-12-25
 ---
 
 <!--
@@ -40,10 +40,10 @@ description: "A fast, lightweight mpc-like control interface for the mpv media p
 
 - 🎯 **Only Run What Changed**
 
-    Lightning-fast command execution layer powered entirely by zero-overhead standard coreutils utilities like `socat` and `awk`.
+    Lightning-fast command execution layer powered entirely by zero-overhead standard POSIX/Unix utilities like socat and awk
 
 - 🔗 **One Terminal, Every Tool**
 
-    Comes with out-of-the-box integration extensions for `fzf`, standard terminal TUIs, headless media boxes, and localized MPRIS controllers.
+    Comes with out-of-the-box integrations for fzf, terminal TUIs (mpvc-tui), a mobile-friendly web UI (mpvc-web), MPRIS, and an offline local-LLM agent (mpvc-ai).
 
 </div>
