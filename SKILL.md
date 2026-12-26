@@ -1,6 +1,7 @@
 ---
 name: mpv-ipc
 description: Control audio and video playback via mpv JSON IPC commands.
+version: 2.0
 ---
 
 # mpv JSON IPC Guide
