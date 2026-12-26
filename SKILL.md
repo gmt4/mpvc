@@ -25,6 +25,9 @@ When running a tool, set "cmd" to either a single JSON command object {"command"
 - Switch audio/subtitle track (integer ID from `track-list`): `{"command":["set_property","aid",1]}`, `{"command":["set_property","sid",2]}`
 - Volume & speed: `{"command":["set_property","volume",50]}`, `{"command":["set_property","speed",1.25]}`
 - Seeking (seconds): `{"command":["seek",15,"relative"]}`, `{"command":["seek",120,"absolute"]}`
-- Load stream or cached file: `{"command":["loadfile","https://...","replace"]}` or `"append-play"` (only use `https://` URLs provided by the user, `~/.config/mpvc/ytdl-archive/` paths; never invent URLs)
 
+## Local Archive & Loading
+- Search cached files first: `{"command":["find_archive","chill"]}` (pass `""` to list all)
+- Load a matched path: `{"command":["loadfile","/home/user/.config/mpvc/ytdl-archive/song.opus","replace"]}`
+- Only use `https://` links if the user typed one in their prompt; never invent URLs.
 
