@@ -6,7 +6,9 @@ version: 2.0
 
 # mpv JSON IPC Guide
 
-When running a tool, set "cmd" to either a single JSON command object {"command": [...]} or a JSON array of up to 8 command objects for batch queries.
+When running a tool, set `"cmd"` to:
+- **Single command:** `{"command": ["find_archive", "lofi"]}`
+- **Batch (up to 8 commands):** `[{"command": ["set_property", "volume", 40]}, {"command": ["find_archive", "lofi"]}]` (do NOT wrap a batch inside `{"command": ...}`)
 
 ## Rules
 - Batch related read queries into a single JSON array to minimize steps.
