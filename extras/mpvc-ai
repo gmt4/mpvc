@@ -51,8 +51,10 @@ ai_pull() {
     echo "$PROGNAME: Building local $MPVC_AI_AGENT_IMG image..." >&2
     podman build -t "$MPVC_AI_AGENT_IMG" - << 'EOF' >/dev/null
 FROM docker.io/library/alpine:latest
-RUN apk add --no-cache curl jq
+RUN apk add --no-cache jq
 EOF
+
+
 
     echo "$PROGNAME: Pulling $MPVC_AI_MODEL into volume $MPVC_AI_VOL..." >&2
     podman volume exists "$MPVC_AI_VOL" 2>/dev/null || podman volume create "$MPVC_AI_VOL" >/dev/null
@@ -151,7 +153,7 @@ ai_agent_chat() {
         --argjson fmt "$schema_json" \
         '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 120}, messages: $msgs}')
 
-    curl -sS "$endpoint" -d "$payload" | jq -r '.message.content'
+    wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
 
 ai_agent_exec() {
