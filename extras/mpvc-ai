@@ -106,7 +106,6 @@ ai_shell() {
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
-
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e HOME=/tmp \
@@ -128,7 +127,6 @@ ai_ask() {
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
-
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
