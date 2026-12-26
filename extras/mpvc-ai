@@ -31,7 +31,8 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_AI_AGENT_IMG:=localhost/mpvc-agent:latest}"
 
 die() { echo "$PROGNAME: $*" >&2; exit 1; }
-info() { [ "$QUIETFLAG" = "1" ] || echo "$PROGNAME: $*" >&2; }
+warn() { echo "$PROGNAME: $*" >&2; }
+info() { echo "$PROGNAME: $*" >&2; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
@@ -133,7 +134,6 @@ ai_ask() {
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
         -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
         -e MPVC_AI_VERBOSE="${MPVC_AI_VERBOSE:-0}" \
-        -e QUIETFLAG="${QUIETFLAG:-1}" \
         -e PROMPT="$prompt" \
         -e HOME=/tmp \
         -w /workspace \
@@ -159,143 +159,152 @@ ai_agent_chat() {
 }
 
 ai_agent_exec() {
-  raw_cmd=$1
+    raw_cmd=$1
 
-  # Normalize single object, array, or nested {"command":[{...}]} into a flat array
-  norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
+    # Normalize single object, array, or nested {"command":[{...}]} into a flat array
+    norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
     if type == "object" and (keys == ["command"]) and (.command | type == "array") and ((.command[0] | type) == "object") then
-      .command
+        .command
     elif type == "array" then
-      .
+        .
     elif type == "object" then
-      [.]
+        [.]
     else
-      []
+        []
     end
   ' 2>/dev/null) || norm_cmd="[]"
 
-  # 1. Extract and run any find_archive commands in the batch
-  archive_out=""
-  queries=$(printf '%s' "$norm_cmd" | jq -r '
+    # 1. Extract and run any find_archive commands in the batch
+    archive_out=""
+    queries=$(printf '%s' "$norm_cmd" | jq -r '
     .[] | select(type == "object" and (keys == ["command"]) and (.command | type == "array") and .command[0] == "find_archive" and (.command[1] | type == "string"))
     | .command[1]
-  ' 2>/dev/null || true)
+    ' 2>/dev/null || true)
 
-  if printf '%s' "$norm_cmd" | jq -e 'any(.[]; type == "object" and .command[0] == "find_archive")' >/dev/null 2>&1; then
-    while IFS= read -r q; do
-      res=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${q}*" 2>/dev/null | head -n 20)
-      archive_out="${archive_out}${res:-No matching files found.}\n"
-    done << EOF
+    if printf '%s' "$norm_cmd" | jq -e 'any(.[]; type == "object" and .command[0] == "find_archive")' >/dev/null 2>&1; then
+        while IFS= read -r q; do
+            res=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${q}*" 2>/dev/null | head -n 20)
+            archive_out="${archive_out}${res:-No matching files found.}\n"
+        done << EOF
 $queries
 EOF
-  fi
+    fi
 
-  # 2. Validate remaining commands against the mpv IPC allowlist
-  ipc_items=$(printf '%s' "$norm_cmd" | jq -c '[.[] | select(.command[0] != "find_archive")]' 2>/dev/null) || ipc_items="[]"
+    # Expand play_archive into real loadfile commands so safe_ipc validates every path
+    play_req=$(printf '%s' "$norm_cmd" | jq -c 'first(.[] | select(.command[0] == "play_archive")) // empty' 2>/dev/null)
+    if [ -n "$play_req" ]; then
+        pq=$(printf '%s' "$play_req" | jq -r '.command[1] // ""')
+        pmode=$(printf '%s' "$play_req" | jq -r '.command[2] // "replace"')
+        loaded=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${pq}*" 2>/dev/null | head -n 5 | jq -Rsc --arg m "$pmode" '
+        split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", .value, (if .key == 0 then $m else "append" end)]})')
+        norm_cmd=$(printf '%s' "$norm_cmd" | jq -c --argjson add "$loaded" '[.[] | select(.command[0] != "play_archive")] + $add')
+        archive_out=$(printf '%s' "$loaded" | jq -r 'if length == 0 then "No matching files found.\n" else map("Loaded: " + .command[1]) | join("\n") + "\n" end')
+        warn "WARN $loaded cmd $norm_cmd out $archive_out"
+    fi
 
-  if [ "$ipc_items" = "[]" ] && [ -n "$archive_out" ]; then
-    printf 'Exit: 0 | Output: %b' "$archive_out"
-    return 0
-  fi
+    # 2. Validate remaining commands against the mpv IPC allowlist
+    ipc_items=$(printf '%s' "$norm_cmd" | jq -c '[.[] | select(.command[0] != "find_archive")]' 2>/dev/null) || ipc_items="[]"
+    if [ "$ipc_items" = "[]" ] && [ -n "$archive_out" ]; then
+        printf 'Exit: 0 | Output: %b' "$archive_out"
+        return 0
+    fi
 
-  safe_ipc=$(printf '%s' "$ipc_items" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
-    def valid_cmd:
-      select(type == "object" and (keys == ["command"]))
-      | .command
-      | select(type == "array" and length >= 1 and length <= 3)
-      | if .[0] == "get_property" then
-          select(length == 2 and (.[1] | IN(
-            "media-title", "metadata", "filename", "path",
-            "pause", "volume", "mute", "speed",
-            "playback-time", "duration", "percent-pos",
-            "playlist", "playlist-pos", "playlist-count",
-            "chapter", "chapter-list", "track-list", "idle-active"
-          )))
-        elif .[0] == "set_property" then
-          select(length == 3)
-          | if .[1] == "volume" then
-              select(.[2] | type == "number" and isfinite and . >= 0 and . <= 150)
-            elif (.[1] | IN("pause", "mute")) then
-              select(.[2] | type == "boolean")
-            elif .[1] == "speed" then
-              select(.[2] | type == "number" and isfinite and . >= 0.25 and . <= 4.0)
-            elif (.[1] | IN("playlist-pos", "chapter", "aid", "sid", "vid")) then
-              select(.[2] | type == "number" and isfinite and floor == . and . >= 0)
-            else empty end
-        elif .[0] == "add" then
-          select(length == 3)
-          | if .[1] == "volume" then
-              select(.[2] | type == "number" and isfinite and . >= -100 and . <= 100)
-            elif .[1] == "chapter" then
-              select(.[2] | type == "number" and isfinite and floor == . and . >= -100 and . <= 100)
-            else empty end
-        elif .[0] == "cycle" then
-          select(length == 2 and (.[1] | IN("pause", "mute", "loop-playlist", "loop-file")))
-        elif .[0] == "seek" then
-          select(length >= 2 and length <= 3)
-
-          | select(.[1] | type == "number" and isfinite and . >= -3600 and . <= 3600)
-          | select(length == 2 or (.[2] | IN("relative", "absolute", "absolute-percent")))
-        elif (.[0] | IN("playlist-next", "playlist-prev", "stop")) then
-          select(length == 1)
-        elif .[0] == "loadfile" then
-          select(length == 2 or length == 3)
-          | select(
-              .[1] | type == "string"
-              and length > 0 and length <= 512
-              and (test("[\\u0000-\\u001f\\u007f]") | not)
-              and (
-                test("^https://[^\\u0000-\\u0020\\u007f]+$")
-                or (
-                  startswith($archive)
-                  and (
-                    .[($archive | length):]
-                    | split("/")
-                    | length >= 1 and all(
-                        length > 0
-                        and . != "."
-                        and . != ".."
-                        and (startswith(".") | not)
-                      )
+    safe_ipc=$(printf '%s' "$ipc_items" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
+      def valid_cmd:
+        select(type == "object" and (keys == ["command"]))
+        | .command
+        | select(type == "array" and length >= 1 and length <= 3)
+        | if .[0] == "get_property" then
+            select(length == 2 and (.[1] | IN(
+              "media-title", "metadata", "filename", "path",
+              "pause", "volume", "mute", "speed",
+              "playback-time", "duration", "percent-pos",
+              "playlist", "playlist-pos", "playlist-count",
+              "chapter", "chapter-list", "track-list", "idle-active"
+            )))
+          elif .[0] == "set_property" then
+            select(length == 3)
+            | if .[1] == "volume" then
+                select(.[2] | type == "number" and isfinite and . >= 0 and . <= 150)
+              elif (.[1] | IN("pause", "mute")) then
+                select(.[2] | type == "boolean")
+              elif .[1] == "speed" then
+                select(.[2] | type == "number" and isfinite and . >= 0.25 and . <= 4.0)
+              elif (.[1] | IN("playlist-pos", "chapter", "aid", "sid", "vid")) then
+                select(.[2] | type == "number" and isfinite and floor == . and . >= 0)
+              else empty end
+          elif .[0] == "add" then
+            select(length == 3)
+            | if .[1] == "volume" then
+                select(.[2] | type == "number" and isfinite and . >= -100 and . <= 100)
+              elif .[1] == "chapter" then
+                select(.[2] | type == "number" and isfinite and floor == . and . >= -100 and . <= 100)
+              else empty end
+          elif .[0] == "cycle" then
+            select(length == 2 and (.[1] | IN("pause", "mute", "loop-playlist", "loop-file")))
+          elif .[0] == "seek" then
+            select(length >= 2 and length <= 3)
+            | select(.[1] | type == "number" and isfinite and . >= -3600 and . <= 3600)
+            | select(length == 2 or (.[2] | IN("relative", "absolute", "absolute-percent")))
+          elif (.[0] | IN("playlist-next", "playlist-prev", "stop")) then
+            select(length == 1)
+          elif .[0] == "loadfile" then
+            select(length == 2 or length == 3)
+            | select(
+                .[1] | type == "string"
+                and length > 0 and length <= 512
+                and (test("[\\u0000-\\u001f\\u007f]") | not)
+                and (
+                  test("^https://[^\\u0000-\\u0020\\u007f]+$")
+                  or (
+                    startswith($archive)
+                    and (
+                      .[($archive | length):]
+                      | split("/")
+                      | length >= 1 and all(
+                          length > 0
+                          and . != "."
+                          and . != ".."
+                          and (startswith(".") | not)
+                        )
+                    )
                   )
                 )
               )
-            )
+            | select(length == 2 or (.[2] | IN("replace", "append", "append-play")))
+          else empty end
+        | {command: .};
 
-          | select(length == 2 or (.[2] | IN("replace", "append", "append-play")))
-        else empty end
-      | {command: .};
+      select(length == 1) | .[0]
+      | if type == "array" then
+          select(length >= 1 and length <= 8) | map(valid_cmd) | .[]
+        else
+          valid_cmd
+        end
+    ' 2>/dev/null) || true
 
-    select(length == 1) | .[0]
-    | if type == "array" then
-        select(length >= 1 and length <= 8) | map(valid_cmd) | .[]
+    if [ -z "$safe_ipc" ]; then
+        printf 'Exit: 1 | Output: Command rejected. Check command syntax in SKILL.md.'
+        return 0
+    fi
+
+    set +e
+    raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
+
+    rc=$?
+    set -e
+
+    out=$(printf '%s\n' "$raw_out" | jq -sc '
+      if length > 0 and all(type == "object" and has("error")) then
+        map(if .error == "success" then .data else . end)
       else
-        valid_cmd
+        empty
       end
-  ' 2>/dev/null) || true
+    ' 2>/dev/null || true)
 
-  if [ -z "$safe_ipc" ]; then
-      printf 'Exit: 1 | Output: Command rejected. Run find_archive alone first, or check command syntax in SKILL.md.'
-      return 0
-  fi
-
-  set +e
-  raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
-
-  rc=$?
-  set -e
-
-  out=$(printf '%s\n' "$raw_out" | jq -sc '
-    if length > 0 and all(type == "object" and has("error")) then
-      map(if .error == "success" then .data else . end)
-    else
-      empty
-    end
-  ' 2>/dev/null || true)
-
-  [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
-  out=$(printf '%s' "$out" | head -c 2048)
-  printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
+    [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
+    out=$(printf '%s' "$out" | head -c 2048)
+    printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
 }
 
 ai_agent_loop() {
@@ -372,7 +381,7 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
             printf '%s\n' "$obs" >&2
         else
-            preview=$(printf '%s' "$obs" | awk 'NR==1 {print substr($0, 1, 140); exit}')
+            preview=$(printf '%s' "$obs" | awk 'NR==1 { gsub("\n", " "); print substr($0, 1, 140); exit}')
             echo "  -> $preview" >&2
         fi
 
@@ -418,8 +427,6 @@ main()
             -S|socket)  MPVC_SOCKET="${2:?missing socket}"; shift 2 ;;
             -m|model)   MPVC_AI_MODEL="${2:?missing model}"; shift 2 ;;
             -v|verbose) MPVC_AI_VERBOSE=1; shift ;;
-            -q|quiet)   QUIETFLAG=1; shift ;;
-            -V|normal)  QUIETFLAG=0; shift ;;
             -h|help)    usage ;;
             -a|ask)     shift; check_deps; ai_ask "$@"; exit 0 ;;
             -p|pull)    shift; check_deps; ai_pull; exit 0 ;;
