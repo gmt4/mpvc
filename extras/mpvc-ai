@@ -40,7 +40,7 @@ check_deps() {
 }
 
 ensure_socket() {
-    mkdir -p "${MPVC_SOCKET%/*}"
+    mkdir -p "${MPVC_SOCKET%/*}" "$MPVC_CONFIG_DIR/ytdl-archive"
     if [ ! -S "$MPVC_SOCKET" ]; then
         nohup mpv --idle=yes --no-video --input-ipc-server="$MPVC_SOCKET" >/dev/null 2>&1 &
         sleep 1
@@ -105,6 +105,8 @@ ai_shell() {
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
+        -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
+
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e HOME=/tmp \
@@ -125,6 +127,8 @@ ai_ask() {
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
+        -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
+
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
@@ -156,9 +160,19 @@ ai_agent_chat() {
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
 
-ai_agent_exec() {
+i_agent_exec() {
   raw_cmd=$1
+  archive_dir="$MPVC_CONFIG_DIR/ytdl-archive"
 
+  # 1. Check if the model requested a safe archive search
+  if printf '%s' "$raw_cmd" | jq -e '.command | type=="array" and .[0]=="find_archive" and (.[1]|type=="string")' >/dev/null 2>&1; then
+      q=$(printf '%s' "$raw_cmd" | jq -r '.command[1]')
+      res=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${q}*" 2>/dev/null | head -n 20)
+      printf ' Exit: 0\nOutput:\n%s' "${res:-No matching files found.}"
+      return 0
+  fi
+
+  # 2. Otherwise, validate against the mpv IPC allowlist
   safe_ipc=$(printf '%s' "$raw_cmd" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
     def valid_cmd:
       select(type == "object" and (keys == ["command"]))
