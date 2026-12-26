@@ -372,7 +372,7 @@ Base facts strictly on tool outputs.
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
             printf '%s\n' "$obs" >&2
         else
-            preview=$(printf '%s' "$obs" | tr '\n' ' ' | cut -c 1-140)
+            preview=$(printf '%s' "$obs" | awk 'NR==1 {print substr($0, 1, 140); exit}')
             echo "  -> $preview" >&2
         fi
 
