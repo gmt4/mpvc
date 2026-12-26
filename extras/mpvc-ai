@@ -194,12 +194,11 @@ EOF
     play_req=$(printf '%s' "$norm_cmd" | jq -c 'first(.[] | select(.command[0] == "play_archive")) // empty' 2>/dev/null)
     if [ -n "$play_req" ]; then
         pq=$(printf '%s' "$play_req" | jq -r '.command[1] // ""')
-        pmode=$(printf '%s' "$play_req" | jq -r '.command[2] // "replace"')
+        pmode=$( printf '%s' "$play_req" | jq -r '.command[2] // "append-play"')
         loaded=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${pq}*" 2>/dev/null | head -n 5 | jq -Rsc --arg m "$pmode" '
         split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", .value, (if .key == 0 then $m else "append" end)]})')
         norm_cmd=$(printf '%s' "$norm_cmd" | jq -c --argjson add "$loaded" '[.[] | select(.command[0] != "play_archive")] + $add')
         archive_out=$(printf '%s' "$loaded" | jq -r 'if length == 0 then "No matching files found.\n" else map("Loaded: " + .command[1]) | join("\n") + "\n" end')
-        warn "WARN $loaded cmd $norm_cmd out $archive_out"
     fi
 
     # 2. Validate remaining commands against the mpv IPC allowlist
@@ -381,7 +380,7 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
             printf '%s\n' "$obs" >&2
         else
-            preview=$(printf '%s' "$obs" | awk 'NR==1 { gsub("\n", " "); print substr($0, 1, 140); exit}')
+            preview=$( printf '%s' "$obs" | awk '{ out = (NR==1 ? $0 : out " " $0) } END { print substr(out, 1, 140) }')
             echo "  -> $preview" >&2
         fi
 
