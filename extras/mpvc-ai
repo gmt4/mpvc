@@ -161,16 +161,44 @@ ai_agent_chat() {
 ai_agent_exec() {
   raw_cmd=$1
 
-  # 1. Check if the model requested a safe archive search
-  if printf '%s' "$raw_cmd" | jq -e '.command | type=="array" and .[0]=="find_archive" and (.[1]|type=="string")' >/dev/null 2>&1; then
-      q=$(printf '%s' "$raw_cmd" | jq -r '.command[1]')
+  # Normalize single object, array, or nested {"command":[{...}]} into a flat array
+  norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
+    if type == "object" and (keys == ["command"]) and (.command | type == "array") and ((.command[0] | type) == "object") then
+      .command
+    elif type == "array" then
+      .
+    elif type == "object" then
+      [.]
+    else
+      []
+    end
+  ' 2>/dev/null) || norm_cmd="[]"
+
+  # 1. Extract and run any find_archive commands in the batch
+  archive_out=""
+  queries=$(printf '%s' "$norm_cmd" | jq -r '
+    .[] | select(type == "object" and (keys == ["command"]) and (.command | type == "array") and .command[0] == "find_archive" and (.command[1] | type == "string"))
+    | .command[1]
+  ' 2>/dev/null || true)
+
+  if printf '%s' "$norm_cmd" | jq -e 'any(.[]; type == "object" and .command[0] == "find_archive")' >/dev/null 2>&1; then
+    while IFS= read -r q; do
       res=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${q}*" 2>/dev/null | head -n 20)
-      printf ' Exit: 0\nOutput:\n%s' "${res:-No matching files found.}"
-      return 0
+      archive_out="${archive_out}${res:-No matching files found.}\n"
+    done << EOF
+$queries
+EOF
   fi
 
-  # 2. Otherwise, validate against the mpv IPC allowlist
-  safe_ipc=$(printf '%s' "$raw_cmd" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
+  # 2. Validate remaining commands against the mpv IPC allowlist
+  ipc_items=$(printf '%s' "$norm_cmd" | jq -c '[.[] | select(.command[0] != "find_archive")]' 2>/dev/null) || ipc_items="[]"
+
+  if [ "$ipc_items" = "[]" ] && [ -n "$archive_out" ]; then
+    printf ' Exit: 0\nOutput:\n%b' "$archive_out"
+    return 0
+  fi
+
+  safe_ipc=$(printf '%s' "$ipc_items" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
     def valid_cmd:
       select(type == "object" and (keys == ["command"]))
       | .command
@@ -247,7 +275,7 @@ ai_agent_exec() {
   ' 2>/dev/null) || true
 
   if [ -z "$safe_ipc" ]; then
-      printf ' Exit: 1\nOutput:\nInvalid command format or blocked command. Use {"command":[...]} for one command, [{"command":[...]},...] for a batch, and ["find_archive","query"] to search local tracks first.'
+      printf ' Exit: 1\nOutput:\nCommand rejected. Run find_archive alone first, or check command syntax in SKILL.md.'
       return 0
   fi
 
@@ -306,7 +334,7 @@ Base facts strictly on tool outputs.
     messages=$(jq -n \
         --arg sys "$sys_prompt" \
         --arg usr "${PROMPT:-}
-            (Step 1: respond ONLY with {\"cmd\": {\"command\": [...]}})" \
+            (Step 1: respond ONLY with {\"cmd\": ...})" \
                 '[{role: "system", content: $sys}, {role: "user", content: $usr}]')
 
     step=0
