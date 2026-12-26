@@ -7,6 +7,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
+#
+# Sequence of actions when a user invokes mpvc-ai ask "what is currently playing":
+#
+# [Prompt] ─wget─▶ [Ollama] ─JSON─▶ [archive :ro] ─▶ [jq allowlist] ─nc─▶ [mpvsocket0]
+#   ▲                                                    │ (reject)          │
+#   └─────────────── {"answer"} / retry ◀────────────────┴───────────────────┘
+#
+
 set -euf
 
 PROGNAME=${0##*/}
