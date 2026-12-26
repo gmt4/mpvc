@@ -16,8 +16,8 @@ When running a tool, set `"cmd"` to:
 - Use only the exact command names and properties listed below.
 
 ## Local Archive & Loading
-- Step 1 - Search cached files first: `{"command":["find_archive","chill"]}` (pass `""` to list all; do NOT call `loadfile` until you see the output)
-- Step 2 - Load an exact path returned by `find_archive`: `{"command":["loadfile","<exact_path_from_output>","replace"]}`
+- Step 1 — Search cached files: `{"command":["find_archive","chill"]}` (only searches; does NOT play)
+- Step 2 — Load matched path(s): `{"command":["loadfile","<exact_path_from_output>","replace"]}` (required to actually start playback)
   - Modes: `"replace"` (play now), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
 - Only use web links if explicitly pasted by the user
 
