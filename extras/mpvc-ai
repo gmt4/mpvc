@@ -244,7 +244,12 @@ ai_agent_exec() {
       else
         valid_cmd
       end
-  ' 2>/dev/null) || die "blocked by IPC allowlist: $raw_cmd"
+  ' 2>/dev/null) || true
+
+  if [ -z "$safe_ipc" ]; then
+      printf ' Exit: 1\nOutput:\nInvalid command format or blocked command. Use {"command":[...]} for one command, [{"command":[...]},...] for a batch, and ["find_archive","query"] to search local tracks first.'
+      return 0
+  fi
 
   set +e
   raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
