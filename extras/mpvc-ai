@@ -160,9 +160,8 @@ ai_agent_chat() {
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
 
-i_agent_exec() {
+ai_agent_exec() {
   raw_cmd=$1
-  archive_dir="$MPVC_CONFIG_DIR/ytdl-archive"
 
   # 1. Check if the model requested a safe archive search
   if printf '%s' "$raw_cmd" | jq -e '.command | type=="array" and .[0]=="find_archive" and (.[1]|type=="string")' >/dev/null 2>&1; then
