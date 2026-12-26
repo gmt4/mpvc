@@ -303,11 +303,11 @@ ai_agent_loop() {
     skill=$(cat /workspace/SKILL.md)
 
     # Single static system prompt preserves Ollama KV cache across all steps
-    sys_prompt='
+sys_prompt='
 You are a media control agent. Output ONLY valid JSON:
 - Run tool: {"cmd": {"command": ["get_property", "media-title"]}}
-- Reply: {"answer": "Concise 1-2 sentence summary"}
-Base facts strictly on tool outputs.
+- Final reply: {"answer": "<summary>"}
+Never repeat placeholder text. Base facts strictly on tool outputs.
 '"$skill"
 
     schema_step1='
