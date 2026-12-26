@@ -16,8 +16,8 @@ When running a tool, set `"cmd"` to:
 - Use only the exact command names and properties listed below.
 
 ## Local Archive & Playback
-- Play matching local tracks immediately: `{"command":["play_archive","lofi","replace"]}`
-  - Modes: `"replace"` (play now), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
+- Play matching local tracks immediately: `{"command":["play_archive","lofi","append-play"]}`
+  - Modes: `"replace"` (clears playlist avoid), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
 - List matching files without playing: `{"command":["find_archive","chill"]}` (pass `""` to list all)
 - Only use web links if explicitly pasted by the user
 
