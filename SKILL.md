@@ -5,7 +5,7 @@ description: Control audio and video playback via mpv JSON IPC commands.
 
 # mpv JSON IPC Guide
 
-When running a tool, set `"cmd"` to a JSON string containing either a single command object `{"command": [...]}` or an array of up to 8 command objects for batch queries.
+When running a tool, set "cmd" to either a single JSON command object {"command": [...]} or a JSON array of up to 8 command objects for batch queries.
 
 ## Rules
 - Batch related read queries into a single JSON array to minimize steps.
