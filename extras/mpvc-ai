@@ -10,7 +10,6 @@
 set -euf
 
 PROGNAME=${0##*/}
-PROGDIR=${0%/*}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
@@ -262,7 +261,7 @@ Base facts strictly on tool outputs.
     messages=$(jq -n \
         --arg sys "$sys_prompt" \
         --arg usr "${PROMPT:-}
-            (Step 1: respond ONLY with {\"cmd\": \"mpvc ...\"})" \
+            (Step 1: respond ONLY with {\"cmd\": {\"command\": [...]}})" \
                 '[{role: "system", content: $sys}, {role: "user", content: $usr}]')
 
     step=0
