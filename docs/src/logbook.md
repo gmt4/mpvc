@@ -18,6 +18,10 @@ last_modified_date: 2026-09-26
 
 ------------------------------------------------------------------------
 
+[ToC](#toc)
+[Start](#logbook)
+[End](#the-end)
+
 # ToC
 {: .no_toc .text-delta }
 
@@ -823,20 +827,33 @@ During the last months many things have landed in mpvc, notably documentation, m
 
 ## Introducing mpvc-ai: controlling mpvc with a local 3B model in Podman, 23 December 2026
 
-Continuing with keeping `mpvc` a plain POSIX shell interface over `mpv`'s JSON IPC socket, I added an experimental script in `extras/mpvc-ai` along with a small `SKILL.md` file.
+Under the hood, `mpvc-ai` delegates roles across three isolated components: 1) a host driver, 2) an offline inference container, and 3) an ephemeral Alpine agent, so a local 3B model can control `mpv` over JSON IPC without touching your `$HOME` directory:
 
-The idea was to test whether a local 3B model (`qwen2.5-coder:3b` via Ollama) can inspect playback state and run `mpvc` commands without adding Python/Node dependencies or giving the model access to `$HOME`:
+* **Host Driver (`mpvc-ai` CLI):** Manages the Podman lifecycle (`pull`, `up`, `down`, `status`, `shell`), bootstraps a background `mpv` IPC socket if missing, and mounts only the socket, `SKILL.md` (`:ro`), `mpvc-ai` (`:ro`), and `ytdl-archive/` (`:ro`) into the sandbox.
+* **Local Inference Engine (Ollama Container):** Runs `qwen2.5-coder:3b` inside the `--network=none` pod over localhost (`127.0.0.1:11434`), using Ollama's JSON Schema `format` option to enforce valid tool calls and caching the static `SKILL.md` system prompt across turns.
+* **Container Agent (`mpvc-ai _loop` in Alpine):** Executes in pure POSIX `sh` with only `jq`, BusyBox `wget`, and `nc`, resolving `find_archive` / `play_archive` lookups and enforcing a strict `jq` IPC allowlist (`safe_ipc`) before piping commands to `/tmp/mpvsocket0`.
 
-- **Shell loop (`sh` + `jq` + `curl`):** `mpvc-ai ask` runs up to 4 turns. Turn 1 uses Ollama's JSON Schema `format` option to force a `{"cmd": "mpvc ..."}` output so the model has to query `mpv` first instead of guessing.
-- **Single-roundtrip IPC queries:** Using `mpvc getm media-title metadata filename path`, it grabs tags, filenames, or `av://lavfi` filter strings in one socket call, deduplicates the JSON with `jq`, and answers on the next turn.
-- **Offline rootless sandbox:** The runner is an ephemeral `--read-only` Alpine container (`--tmpfs /tmp`) sharing a `--network=none --userns=keep-id` Podman pod with Ollama. No host folders are mounted—only the `mpv` socket, `mpvc` (`:ro`), and `SKILL.md` (`:ro`), behind a `case` subcommand allowlist.
+### Lifecycle: From Startup to Exit
 
-Quickstart:
+1. **One-Time Setup (`mpvc-ai pull`):** The host driver builds the minimal Alpine runner image with `jq` and downloads `qwen2.5-coder:3b` into a persistent Podman volume.
+2. **Pod & Socket Startup (`mpvc-ai ask "..."`):** The host driver ensures a background `mpv --idle=yes` socket is listening, starts the offline `--network=none` pod with the persistent Ollama service, and spawns an ephemeral `--read-only` Alpine agent with your prompt.
+3. **Turn 1 — Forced Inspection (`_loop` → Ollama):** Inside the sandbox, `_loop` reads `SKILL.md` and posts your prompt to Ollama via `wget`, enforcing a JSON schema that requires a `{"cmd": ...}` tool call before any final answer is permitted.
+4. **Validation & Socket Execution (`safe_ipc` → `nc`):** The agent expands any `find_archive` / `play_archive` requests against the read-only `ytdl-archive/` mount, validates every JSON IPC payload through the `jq` allowlist, and pipes it to `/tmp/mpvsocket0` with `nc -w 1`.
+5. **Follow-Up Turns & Teardown (Up to 4 Steps):** Socket responses loop back to Ollama until the model outputs `{"answer": "..."}` (or reaches the 4-step cap); the agent prints the reply and exits immediately, leaving only the Ollama container warm for subsequent prompts.
+
+### Quickstart
+
+To test it out locally:
 
 ```sh
-./extras/mpvc-ai pull
-./extras/mpvc-ai up
-MPVC_AI_VERBOSE=1 ./extras/mpvc-ai ask "what kind of music is currently playing"
+# builds the Alpine agent image, and pulls `qwen2.5-coder:3b`
+extras/mpvc-ai pull
+
+# starts the offline pod on demand, inspects playback via IPC, and prints the summary (add `MPVC_AI_VERBOSE=1` to trace raw JSON turns)
+extras/mpvc-ai ask "what kind of music is currently playing"
+
+# tears down the pod when you are done
+extras/mpvc-ai down
 ```
 
 Since `SKILL.md` is plain Markdown, it also works on its own with CLI agents like Claude Code, OpenCode, or Cursor without using Podman.
