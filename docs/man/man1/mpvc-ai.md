@@ -48,7 +48,7 @@ Download the model and build the local container image:
 
 Send a natural-language playback request with verbose agent output:
 
-    $ MPVC_AI_VERBOSE=1 mpvc-ai ask "play some lofi and set volume to 40"
+    $ MPVC_AI_VERBOSE=1 mpvc-ai ask "what is playing and set volume to 40"
 
 # FILES
 
