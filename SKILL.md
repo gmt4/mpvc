@@ -1,6 +1,6 @@
 ---
-name: mpv-ipc
-description: Control audio and video playback via mpv JSON IPC commands.
+name: mpvc-ai
+description: Control audio and video playback via mpvc-ai sandboxed JSON IPC commands.
 version: 2.0
 ---
 
@@ -16,7 +16,8 @@ When running a tool, set "cmd" to either a single JSON command object {"command"
 ## Local Archive & Loading
 - Search cached files first: `{"command":["find_archive","chill"]}` (pass `""` to list all)
 - Load a matched path: `{"command":["loadfile","/home/user/.config/mpvc/ytdl-archive/song.opus","replace"]}`
-- Only use web links if explicitly pasted by the user"
+  - Modes: `"replace"` (play now), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
+- Only use web links if explicitly pasted by the user
 
 ## Inspection (get_property)
 - Track & media info: `media-title`, `metadata`, `filename`, `path`, `idle-active`
