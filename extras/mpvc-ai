@@ -194,7 +194,7 @@ EOF
   ipc_items=$(printf '%s' "$norm_cmd" | jq -c '[.[] | select(.command[0] != "find_archive")]' 2>/dev/null) || ipc_items="[]"
 
   if [ "$ipc_items" = "[]" ] && [ -n "$archive_out" ]; then
-    printf ' Exit: 0\nOutput:\n%b' "$archive_out"
+    printf 'Exit: 0 | Output: %b' "$archive_out"
     return 0
   fi
 
@@ -275,7 +275,7 @@ EOF
   ' 2>/dev/null) || true
 
   if [ -z "$safe_ipc" ]; then
-      printf ' Exit: 1\nOutput:\nCommand rejected. Run find_archive alone first, or check command syntax in SKILL.md.'
+      printf 'Exit: 1 | Output: Command rejected. Run find_archive alone first, or check command syntax in SKILL.md.'
       return 0
   fi
 
@@ -295,7 +295,7 @@ EOF
 
   [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
   out=$(printf '%s' "$out" | head -c 2048)
-  printf ' Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
+  printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
 }
 
 ai_agent_loop() {
