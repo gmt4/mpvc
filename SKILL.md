@@ -15,10 +15,10 @@ When running a tool, set `"cmd"` to:
 - Keep volume at 80 or below unless explicitly asked to go higher.
 - Use only the exact command names and properties listed below.
 
-## Local Archive & Loading
-- Step 1 — Search cached files: `{"command":["find_archive","chill"]}` (only searches; does NOT play)
-- Step 2 — Load matched path(s): `{"command":["loadfile","<exact_path_from_output>","replace"]}` (required to actually start playback)
+## Local Archive & Playback
+- Play matching local tracks immediately: `{"command":["play_archive","lofi","replace"]}`
   - Modes: `"replace"` (play now), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
+- List matching files without playing: `{"command":["find_archive","chill"]}` (pass `""` to list all)
 - Only use web links if explicitly pasted by the user
 
 ## Inspection (get_property)
