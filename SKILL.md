@@ -12,6 +12,11 @@ When running a tool, set "cmd" to either a single JSON command object {"command"
 - Keep volume at 80 or below unless explicitly asked to go higher.
 - Use only the exact command names and properties listed below.
 
+## Local Archive & Loading
+- Search cached files first: `{"command":["find_archive","chill"]}` (pass `""` to list all)
+- Load a matched path: `{"command":["loadfile","/home/user/.config/mpvc/ytdl-archive/song.opus","replace"]}`
+- Only use web links if explicitly pasted by the user"
+
 ## Inspection (get_property)
 - Track & media info: `media-title`, `metadata`, `filename`, `path`, `idle-active`
 - Player state: `pause`, `volume`, `mute`, `speed`, `playback-time`, `duration`, `percent-pos`
@@ -25,9 +30,4 @@ When running a tool, set "cmd" to either a single JSON command object {"command"
 - Switch audio/subtitle track (integer ID from `track-list`): `{"command":["set_property","aid",1]}`, `{"command":["set_property","sid",2]}`
 - Volume & speed: `{"command":["set_property","volume",50]}`, `{"command":["set_property","speed",1.25]}`
 - Seeking (seconds): `{"command":["seek",15,"relative"]}`, `{"command":["seek",120,"absolute"]}`
-
-## Local Archive & Loading
-- Search cached files first: `{"command":["find_archive","chill"]}` (pass `""` to list all)
-- Load a matched path: `{"command":["loadfile","/home/user/.config/mpvc/ytdl-archive/song.opus","replace"]}`
-- Only use `https://` links if the user typed one in their prompt; never invent URLs.
 
