@@ -271,6 +271,7 @@ EOF
                 )
               )
             | select(length == 2 or (.[2] | IN("replace", "append", "append-play")))
+            | [.[0], .[1], (.[2] // "append-play")]
           else empty end
         | {command: .};
 
