@@ -827,23 +827,15 @@ During the last months many things have landed in mpvc, notably documentation, m
 
 ## Introducing mpvc-ai: controlling mpvc with a local 3B model in Podman, 23 December 2026
 
-Under the hood, `mpvc-ai` delegates roles across three isolated components: 1) a host driver, 2) an offline inference container, and 3) an ephemeral Alpine agent, so a local 3B model can control `mpv` over JSON IPC without touching your `$HOME` directory:
+Continuing with keeping `mpvc` a plain POSIX shell interface over `mpv`'s JSON IPC socket, I added an experimental script in `extras/mpvc-ai` along with a small `SKILL.md` file.
 
-* **Host Driver (`mpvc-ai` CLI):** Manages the Podman lifecycle (`pull`, `up`, `down`, `status`, `shell`), bootstraps a background `mpv` IPC socket if missing, and mounts only the socket, `SKILL.md` (`:ro`), `mpvc-ai` (`:ro`), and `ytdl-archive/` (`:ro`) into the sandbox.
-* **Local Inference Engine (Ollama Container):** Runs `qwen2.5-coder:3b` inside the `--network=none` pod over localhost (`127.0.0.1:11434`), using Ollama's JSON Schema `format` option to enforce valid tool calls and caching the static `SKILL.md` system prompt across turns.
-* **Container Agent (`mpvc-ai _loop` in Alpine):** Executes in pure POSIX `sh` with only `jq`, BusyBox `wget`, and `nc`, resolving `find_archive` / `play_archive` lookups and enforcing a strict `jq` IPC allowlist (`safe_ipc`) before piping commands to `/tmp/mpvsocket0`.
+The idea was to test whether a local 3B model (`qwen2.5-coder:3b` via Ollama) can inspect playback state and run `mpv` JSON IPC commands without adding Python/Node dependencies or giving the model access to `$HOME`:
 
-### Lifecycle: From Startup to Exit
+- **Shell loop (`sh` + `jq` + `wget`):** `mpvc-ai ask` runs up to 4 turns communicating with the model using `wget` and expecting replies in JSON parsed using `jq`. Turn 1 uses Ollama's JSON Schema `format` option to force a `{"cmd": "mpvc ..."}` output so the model has to query `mpv` first instead of guessing.
+- **Single-roundtrip IPC queries:** Using mpv JSON IPC `{ "get-property": <property> }`, where example <property> are: media-title metadata filename path, it grabs metadata tags, filenames, or `av://lavfi` filter strings in one socket call, deduplicates the JSON with `jq`, and answers on the next turn.
+- **Offline rootless sandbox:** The runner is an ephemeral `--read-only` Alpine container (`--tmpfs /tmp`) sharing a `--network=none --userns=keep-id` Podman pod with Ollama. With no global folders mounted by default, only minimum is passed to the agent container: 1) the `~/.config/mpvc/ytdl-archive/` (`:ro`) that acts as music directory so the agent can find/play music, 2) the `mpv` socket to talk to mpv, 3) the `mpvc-ai` (`:ro`) for the agent loop, and the `SKILL.md` (`:ro`), the JSON IPC answers of the agent validated against a JSON IPC allowlist.
 
-1. **One-Time Setup (`mpvc-ai pull`):** The host driver builds the minimal Alpine runner image with `jq` and downloads `qwen2.5-coder:3b` into a persistent Podman volume.
-2. **Pod & Socket Startup (`mpvc-ai ask "..."`):** The host driver ensures a background `mpv --idle=yes` socket is listening, starts the offline `--network=none` pod with the persistent Ollama service, and spawns an ephemeral `--read-only` Alpine agent with your prompt.
-3. **Turn 1 — Forced Inspection (`_loop` → Ollama):** Inside the sandbox, `_loop` reads `SKILL.md` and posts your prompt to Ollama via `wget`, enforcing a JSON schema that requires a `{"cmd": ...}` tool call before any final answer is permitted.
-4. **Validation & Socket Execution (`safe_ipc` → `nc`):** The agent expands any `find_archive` / `play_archive` requests against the read-only `ytdl-archive/` mount, validates every JSON IPC payload through the `jq` allowlist, and pipes it to `/tmp/mpvsocket0` with `nc -w 1`.
-5. **Follow-Up Turns & Teardown (Up to 4 Steps):** Socket responses loop back to Ollama until the model outputs `{"answer": "..."}` (or reaches the 4-step cap); the agent prints the reply and exits immediately, leaving only the Ollama container warm for subsequent prompts.
-
-### Quickstart
-
-To test it out locally:
+Quickstart:
 
 ```sh
 # builds the Alpine agent image, and pulls `qwen2.5-coder:3b`
