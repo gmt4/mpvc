@@ -19,7 +19,6 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${XDG_DATA_HOME:="$HOME/.local/share"}"
 : "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
 : "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
-: "${MPVC_BIN:=$(command -v mpvc 2>/dev/null || printf '%s' "$PROGDIR/../mpvc")}"
 : "${MPVC_AI_BIN:=$(command -v -- "$0")}"
 : "${MPVC_SKILL:=$XDG_DATA_HOME/mpvc/docs/SKILL.md}"
 
@@ -37,16 +36,15 @@ info() { [ "$QUIETFLAG" = "1" ] || echo "$PROGNAME: $*" >&2; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
-
-    [ -x "$MPVC_BIN" ] || MPVC_BIN=$(command -v mpvc 2>/dev/null || true)
-    [ -n "$MPVC_BIN" ] && [ -x "$MPVC_BIN" ] || die "mpvc binary not found"
+    command -v mpv >/dev/null 2>&1 || die "mpv is required"
     [ -r "$MPVC_SKILL" ] || die "SKILL.md not found at $MPVC_SKILL"
 }
 
 ensure_socket() {
-    if ! "$MPVC_BIN" -S "$MPVC_SOCKET" status >/dev/null 2>&1; then
-        rm -f "$MPVC_SOCKET"
-        "$MPVC_BIN" -S "$MPVC_SOCKET" mpv
+    mkdir -p "${MPVC_SOCKET%/*}"
+    if [ ! -S "$MPVC_SOCKET" ]; then
+        nohup mpv --idle=yes --no-video --input-ipc-server="$MPVC_SOCKET" >/dev/null 2>&1 &
+        sleep 1
     fi
 }
 
@@ -54,9 +52,7 @@ ai_pull() {
     echo "$PROGNAME: Building local $MPVC_AI_AGENT_IMG image..." >&2
     podman build -t "$MPVC_AI_AGENT_IMG" - << 'EOF' >/dev/null
 FROM docker.io/library/alpine:latest
-RUN apk add --no-cache socat curl jq && \
-    printf '#!/bin/sh\necho "mpv runs on the host, not inside the agent container" >&2\nexit 1\n' > /usr/local/bin/mpv && \
-    chmod +x /usr/local/bin/mpv
+RUN apk add --no-cache curl jq
 EOF
 
     echo "$PROGNAME: Pulling $MPVC_AI_MODEL into volume $MPVC_AI_VOL..." >&2
@@ -106,7 +102,6 @@ ai_shell() {
         --read-only \
         --tmpfs /tmp \
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
-        -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
@@ -126,7 +121,6 @@ ai_ask() {
         --read-only \
         --tmpfs /tmp \
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
-        -v "$MPVC_BIN:/usr/local/bin/mpvc:ro" \
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
@@ -160,55 +154,76 @@ ai_agent_chat() {
 }
 
 ai_agent_exec() {
-    raw_cmd=$1
+  raw_cmd=$1
 
-    eval "set -- $(printf '%s' "$raw_cmd" | awk '{
-        n = split($0, a, "\"")
-        for (i = 1; i <= n; i++) {
-            if (i % 2 == 1) {
-                m = split(a[i], w, /[ \t]+/)
-                for (j = 1; j <= m; j++) if (w[j] != "") {
-                    gsub(/\x27/, "\x27\\\x27\x27", w[j])
-                    printf "\x27%s\x27 ", w[j]
-                }
-            } else {
-                gsub(/\x27/, "\x27\\\x27\x27", a[i])
-                printf "\x27%s\x27 ", a[i]
-            }
-        }
-    }')"
+  safe_ipc=$(printf '%s' "$raw_cmd" | jq -sce '
+    def valid_cmd:
+      select(type == "object" and (keys == ["command"]))
+      | .command
+      | select(type == "array" and length >= 1 and length <= 3)
+      | if .[0] == "get_property" then
+          select(length == 2 and (.[1] | IN(
+            "media-title", "metadata", "filename", "path",
+            "pause", "volume", "mute", "speed",
+            "playback-time", "duration", "percent-pos",
+            "playlist", "playlist-pos", "playlist-count",
+            "chapter", "chapter-list", "track-list", "idle-active"
+          )))
+        elif .[0] == "set_property" then
+          select(length == 3)
+          | if .[1] == "volume" then
+              select(.[2] | type == "number" and isfinite and . >= 0 and . <= 150)
+            elif (.[1] | IN("pause", "mute")) then
+              select(.[2] | type == "boolean")
+            elif .[1] == "speed" then
+              select(.[2] | type == "number" and isfinite and . >= 0.25 and . <= 4.0)
+            elif (.[1] | IN("playlist-pos", "chapter", "aid", "sid", "vid")) then
+              select(.[2] | type == "number" and isfinite and floor == . and . >= 0)
+            else empty end
+        elif .[0] == "add" then
+          select(length == 3)
+          | if .[1] == "volume" then
+              select(.[2] | type == "number" and isfinite and . >= -100 and . <= 100)
+            elif .[1] == "chapter" then
+              select(.[2] | type == "number" and isfinite and floor == . and . >= -100 and . <= 100)
+            else empty end
+        elif .[0] == "cycle" then
+          select(length == 2 and (.[1] | IN("pause", "mute", "loop-playlist", "loop-file")))
+        elif .[0] == "seek" then
+          select(length >= 2 and length <= 3)
 
-    [ "${1:-}" = "mpvc" ] || die "blocked: command must start with mpvc ($raw_cmd)"
+          | select(.[1] | type == "number" and isfinite and . >= -3600 and . <= 3600)
+          | select(length == 2 or (.[2] | IN("relative", "absolute", "absolute-percent")))
+        elif (.[0] | IN("playlist-next", "playlist-prev", "stop")) then
+          select(length == 1)
+        else empty end
+      | {command: .};
 
-    sub=${2:-}
-    case "$sub" in
-        -V) sub="volume" ;;
-    esac
+    select(length == 1) | .[0]
+    | if type == "array" then
+        select(length >= 1 and length <= 8) | map(valid_cmd) | .[]
+      else
+        valid_cmd
+      end
+  ' 2>/dev/null) || die "blocked by IPC allowlist: $raw_cmd"
 
-    case "$sub" in
-        getm|getr|get|status|playlist|fullplaylist|toggle|play|pause|stop|next|prev|vol|volume|mute|add|playnext|playnow|splay|sPlay|clistn|cplay|socklista)
-            set +e
-            raw_out=$("$@" 2>&1)
-            rc=$?
-            set -e
+  set +e
+  raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
 
-            # Compact NDJSON responses (strip request_id/error boilerplate & deduplicate identical values)
-            out=$(printf '%s\n' "$raw_out" | jq -sc '
-                if length > 0 and all(type == "object" and has("error")) then
-                    map(if .error == "success" then .data else . end) | unique
-                else
-                    empty
-                end
-            ' 2>/dev/null || true)
-            [ -n "$out" ] || out=$raw_out
+  rc=$?
+  set -e
 
-            out=$(printf '%s' "$out" | head -c 2048)
-            printf 'Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
-            ;;
-        *)
-            die "blocked by allowlist: $raw_cmd"
-            ;;
-    esac
+  out=$(printf '%s\n' "$raw_out" | jq -sc '
+    if length > 0 and all(type == "object" and has("error")) then
+      map(if .error == "success" then .data else . end)
+    else
+      empty
+    end
+  ' 2>/dev/null || true)
+
+  [ -n "$out" ] || out=$raw_out
+  out=$(printf '%s' "$out" | head -c 2048)
+  printf 'Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
 }
 
 ai_agent_loop() {
@@ -216,17 +231,33 @@ ai_agent_loop() {
     skill=$(cat /workspace/SKILL.md)
 
     # Single static system prompt preserves Ollama KV cache across all steps
-    sys_prompt="You are an mpvc agent. Respond ONLY with a single JSON object.
-    - When you need data or to perform an action: {\"cmd\": \"mpvc <subcommand> [args]\"}
-    - Once you have read command output and are ready to reply: {\"answer\": \"<concise 1-2 sentence response>\"}
+    sys_prompt='
+You are a media control agent. Output ONLY valid JSON:
+- Run tool: {"cmd": {"command": ["get_property", "media-title"]}}
+- Reply: {"answer": "Concise 1-2 sentence summary"}
+Base facts strictly on tool outputs.
+'"$skill"
 
-    Rules:
-    - Base track facts strictly on command outputs, using musical knowledge of the artist, title, or audio source to describe the genre/style naturally.
-
-    $skill"
-
-    schema_step1='{"type":"object","properties":{"cmd":{"type":"string"}},"required":["cmd"],"additionalProperties":false}'
-    schema_followup='{"type":"object","properties":{"cmd":{"type":"string"},"answer":{"type":"string"}},"additionalProperties":false}'
+    schema_step1='
+{
+    "type": "object",
+    "properties": {
+        "cmd": { "type": ["object", "array"] }
+    },
+    "required": ["cmd"],
+    "additionalProperties": false
+}
+'
+    schema_followup='
+{
+    "type": "object",
+    "properties": {
+        "cmd": { "type": ["object", "array"] },
+        "answer": { "type": "string" }
+    },
+    "additionalProperties": false
+}
+'
 
     messages=$(jq -n \
         --arg sys "$sys_prompt" \
@@ -249,7 +280,7 @@ ai_agent_loop() {
         [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "Model [$step/$max_steps]: $reply" >&2
 
         answer=$(printf '%s' "$reply" | jq -r '.answer // empty')
-        cmd=$(printf '%s' "$reply" | jq -r '.cmd // empty')
+        cmd=$(printf '%s' "$reply" | jq -c '.cmd // empty')
 
         if [ -n "$answer" ]; then
             if [ "$step" -eq 1 ]; then
