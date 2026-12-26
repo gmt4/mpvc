@@ -104,6 +104,7 @@ ai_shell() {
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
+        -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e HOME=/tmp \
         -w /workspace \
         "$MPVC_AI_AGENT_IMG" \
@@ -123,6 +124,7 @@ ai_ask() {
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
         -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
+        -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
         -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
@@ -155,7 +157,7 @@ ai_agent_chat() {
 ai_agent_exec() {
   raw_cmd=$1
 
-  safe_ipc=$(printf '%s' "$raw_cmd" | jq -sce '
+  safe_ipc=$(printf '%s' "$raw_cmd" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
     def valid_cmd:
       select(type == "object" and (keys == ["command"]))
       | .command
@@ -195,6 +197,31 @@ ai_agent_exec() {
           | select(length == 2 or (.[2] | IN("relative", "absolute", "absolute-percent")))
         elif (.[0] | IN("playlist-next", "playlist-prev", "stop")) then
           select(length == 1)
+        elif .[0] == "loadfile" then
+          select(length == 2 or length == 3)
+          | select(
+              .[1] | type == "string"
+              and length > 0 and length <= 512
+              and (test("[\\u0000-\\u001f\\u007f]") | not)
+              and (
+                test("^https://[^\\u0000-\\u0020\\u007f]+$")
+                or (
+                  startswith($archive)
+                  and (
+                    .[($archive | length):]
+                    | split("/")
+                    | length >= 1 and all(
+                        length > 0
+                        and . != "."
+                        and . != ".."
+                        and (startswith(".") | not)
+                      )
+                  )
+                )
+              )
+            )
+
+          | select(length == 2 or (.[2] | IN("replace", "append", "append-play")))
         else empty end
       | {command: .};
 
