@@ -34,9 +34,8 @@ mpvc-ai -- Offline Podman wrapper for controlling mpvc with a local LLM
 
 - **MPVC_AI_MODEL**: Ollama model tag to pull and query. Defaults to `qwen2.5-coder:3b`.
 - **MPVC_AI_VERBOSE**: Set to `1` to print raw model JSON responses and full command outputs to stderr during `ask`. Defaults to `0`.
-- **QUIETFLAG**: Controls `mpvc` output verbosity inside the agent container (`1` for quiet, `0` for normal output). Defaults to `1`.
 - **MPVC_SOCKET**: Path to the host `mpv` IPC socket mounted into the container. Defaults to `$XDG_CONFIG_HOME/mpvc/mpvsocket0` (`~/.config/mpvc/mpvsocket0`).
-- **MPVC_SKILL**: Custom path to the `SKILL.md` prompt file. Auto-detected from `$REPO_DIR/SKILL.md` or `$REPO_DIR/docs/SKILL.md` if unset.
+- **MPVC_SKILL**: Custom path to the `SKILL.md` prompt file. defaults to `$XDG_DATA_HOME/mpvc/docs/SKILL.md`.
 - **MPVC_AI_KEEP_ALIVE**: Duration Ollama keeps the model loaded in memory between requests. Defaults to `30m`.
 - **MPVC_AI_POD**: Name of the offline Podman pod. Defaults to `mpvc-ai`.
 - **MPVC_AI_VOL**: Name of the Podman volume storing pulled Ollama models. Defaults to `mpvc-ollama-models`.
