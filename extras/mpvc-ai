@@ -285,7 +285,7 @@ Base facts strictly on tool outputs.
             if [ "$step" -eq 1 ]; then
                 messages=$(printf '%s' "$messages" | jq \
                     --arg asst "$reply" \
-                    '. + [{role: "assistant", content: $asst}, {role: "user", content: "Error: run an mpvc command first before answering."}]')
+                    '. + [{role: "assistant", content: $asst}, {role: "user", content: "Error: run an mpv IPC command first before answering."}]')
                 continue
             fi
             printf '%s\n' "$answer"
