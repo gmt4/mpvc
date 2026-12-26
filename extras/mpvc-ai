@@ -293,9 +293,9 @@ EOF
     end
   ' 2>/dev/null || true)
 
-  [ -n "$out" ] || out=$raw_out
+  [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
   out=$(printf '%s' "$out" | head -c 2048)
-  printf 'Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
+  printf ' Exit: %s\nOutput:\n%s' "$rc" "${out:-<empty>}"
 }
 
 ai_agent_loop() {
