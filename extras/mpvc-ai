@@ -211,10 +211,8 @@ ai_agent_exec() {
     # Auto-enrich single media-title inspection with metadata and path
     norm_cmd=$( printf '%s' "$norm_cmd" | jq -c '
     if length == 1 and .[0] == {"command": ["get_property", "media-title"]} then
-        [{"command": ["get_property", "path"]}, {"command": ["get_property", "media-title"]}, {"command": ["get_property", "metadata"]}]
-    else
-        .
-    end
+        [{"command": ["get_property", "media-title"]}, {"command": ["get_property", "path"]}, {"command": ["get_property", "metadata"]}]
+    else . end
     ' 2>/dev/null) || norm_cmd="[]"
 
     # 1. Extract and run any find_archive commands in the batch
@@ -347,11 +345,11 @@ EOF
 
     # Deduplicate output: drop path when media-title is already a raw URI/lavfi stream or overlaps path
     out=$(printf '%s' "$out" | jq -c '
-      if type == "array" and length >= 2 and (.[0] | type) == "string" and (.[1] | type) == "string" then
+    if type == "array" and length >= 2 and (.[0] | type) == "string" and (.[1] | type) == "string" then
         if (.[0] | test("^(av|https?|lavfi)://")) or (.[0] | contains(.[1][-30:])) or (.[1] | contains(.[0][-30:])) then
-          [(if (.[0] | length) >= (.[1] | length) then .[0] else .[1] end)] + .[2:]
+            [(if (.[0] | length) >= (.[1] | length) then .[0] else .[1] end)] + .[2:]
         else . end
-      else . end
+    else . end
     ' 2>/dev/null || printf '%s' "$out")
 
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
@@ -416,8 +414,7 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
 
         obs=$(ai_agent_exec "$cmd")
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
-            printf '%s\n' "$obs" >&2
-            printf ' [%s] %s\n' "$(ts)" "$obs" >&2
+            printf '[%s] %s\n' "$(ts)" "$obs" >&2
         else
             preview=$( printf '%s' "$obs" | awk '{ out = (NR==1 ? $0 : out " " $0) } END { print substr(out, 1, 140) }')
             echo "  -> $preview" >&2
