@@ -32,15 +32,16 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
 : "${MPVC_AI_MODEL:=qwen2.5-coder:3b}"
-: "${MPVC_AI_KEEP_ALIVE:=30m}"
+: "${MPVC_AI_KEEP_ALIVE:=1h}"
 : "${MPVC_AI_OLLAMA_HOST:=127.0.0.1}"
 : "${MPVC_AI_OLLAMA_PORT:=11434}"
 : "${MPVC_AI_OLLAMA_IMG:=docker.io/ollama/ollama:latest}"
 : "${MPVC_AI_AGENT_IMG:=localhost/mpvc-agent:latest}"
 
-die() { echo "$PROGNAME: $*" >&2; exit 1; }
+die()  { echo "$PROGNAME: $*" >&2; exit 1; }
 warn() { echo "$PROGNAME: $*" >&2; }
 info() { echo "$PROGNAME: $*" >&2; }
+ts()   { date +%H:%M:%S; }
 
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
@@ -76,22 +77,40 @@ EOF
         -c "ollama serve >/dev/null 2>&1 & pid=\$!; sleep 2; ollama pull '$MPVC_AI_MODEL'; kill \$pid"
 }
 
+
 ai_up() {
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: starting model..." >&2
+
     podman image exists "$MPVC_AI_AGENT_IMG" 2>/dev/null || die "agent image missing; run '$PROGNAME pull' first"
     ensure_socket
     if ! podman pod exists "$MPVC_AI_POD" 2>/dev/null; then
         podman pod create --name "$MPVC_AI_POD" --network=none --userns=keep-id >/dev/null
     fi
+
     if ! podman container exists "${MPVC_AI_POD}-ollama" 2>/dev/null; then
         podman run -d --pod "$MPVC_AI_POD" --name "${MPVC_AI_POD}-ollama" \
             -e OLLAMA_MODELS=/ollama-models \
             -e OLLAMA_KEEP_ALIVE="$MPVC_AI_KEEP_ALIVE" \
+            -e OLLAMA_NUM_THREAD=$(nproc --all) \
+            -e OLLAMA_FLASH_ATTENTION=1 \
             -v "$MPVC_AI_VOL:/ollama-models:ro" \
             "$MPVC_AI_OLLAMA_IMG" >/dev/null
         sleep 2
     else
         podman pod start "$MPVC_AI_POD" >/dev/null
     fi
+
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: warming model..." >&2
+
+    # Warm model only if not already loaded in Ollama RAM
+    if ! podman exec "${MPVC_AI_POD}-ollama" ollama ps 2>/dev/null | grep -q "$MPVC_AI_MODEL"; then
+        podman run --rm --pod "$MPVC_AI_POD" "$MPVC_AI_AGENT_IMG" \
+            wget -qO- --post-data="{\"model\":\"$MPVC_AI_MODEL\",\"keep_alive\":\"$MPVC_AI_KEEP_ALIVE\",\"options\":{\"num_predict\":0}}" \
+            "http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}/api/generate" >/dev/null 2>&1 || true
+    fi
+
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod '$MPVC_AI_POD' ready." >&2
+
     echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=$MPVC_SOCKET)." >&2
 }
 
@@ -103,6 +122,12 @@ ai_down() {
 ai_status() {
     podman pod ps --filter "name=$MPVC_AI_POD"
     [ -S "$MPVC_SOCKET" ] && echo "Socket: $MPVC_SOCKET (active)" || echo "Socket: $MPVC_SOCKET (missing)"
+}
+
+ai_kill() {
+    podman ps -q --filter ancestor="$MPVC_AI_AGENT_IMG" | xargs -r podman rm -f >/dev/null 2>&1 || true
+    podman restart "${MPVC_AI_POD}-ollama" >/dev/null 2>&1 || true
+    echo "$PROGNAME: Aborted active agent tasks and reset Ollama." >&2
 }
 
 ai_shell() {
@@ -161,7 +186,7 @@ ai_agent_chat() {
         --arg model "$MPVC_AI_MODEL" \
         --argjson msgs "$messages_json" \
         --argjson fmt "$schema_json" \
-        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 120}, messages: $msgs}')
+        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 120, num_ctx: 2048}, messages: $msgs}')
 
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
@@ -171,16 +196,26 @@ ai_agent_exec() {
 
     # Normalize single object, array, or nested {"command":[{...}]} into a flat array
     norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
-    if type == "object" and (keys == ["command"]) and (.command | type == "array") and ((.command[0] | type) == "object") then
+      (if type == "object" and (keys == ["command"]) and (.command | type == "array") and ((.command[0] | type) == "object") then
         .command
-    elif type == "array" then
+      elif type == "array" then
         .
-    elif type == "object" then
+      elif type == "object" then
         [.]
-    else
+      else
         []
+      end)
+      | map(if type == "array" then {command: .} else . end)
+    ' 2>/dev/null) || norm_cmd="[]"
+
+    # Auto-enrich single media-title inspection with metadata and path
+    norm_cmd=$( printf '%s' "$norm_cmd" | jq -c '
+    if length == 1 and .[0] == {"command": ["get_property", "media-title"]} then
+        [{"command": ["get_property", "path"]}, {"command": ["get_property", "media-title"]}, {"command": ["get_property", "metadata"]}]
+    else
+        .
     end
-  ' 2>/dev/null) || norm_cmd="[]"
+    ' 2>/dev/null) || norm_cmd="[]"
 
     # 1. Extract and run any find_archive commands in the batch
     archive_out=""
@@ -310,6 +345,15 @@ EOF
       end
     ' 2>/dev/null || true)
 
+    # Deduplicate output: drop path when media-title is already a raw URI/lavfi stream or overlaps path
+    out=$(printf '%s' "$out" | jq -c '
+      if type == "array" and length >= 2 and (.[0] | type) == "string" and (.[1] | type) == "string" then
+        if (.[0] | test("^(av|https?|lavfi)://")) or (.[0] | contains(.[1][-30:])) or (.[1] | contains(.[0][-30:])) then
+          [(if (.[0] | length) >= (.[1] | length) then .[0] else .[1] end)] + .[2:]
+        else . end
+      else . end
+    ' 2>/dev/null || printf '%s' "$out")
+
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
     out=$(printf '%s' "$out" | head -c 2048)
     printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
@@ -321,27 +365,17 @@ ai_agent_loop() {
 
     # Single static system prompt preserves Ollama KV cache across all steps
 sys_prompt='
-You are a media control agent. Output ONLY valid JSON:
-- Run tool: {"cmd": {"command": ["get_property", "media-title"]}}
+You are a media control agent. Output ONLY compact single-line JSON with no newlines or indentation.
+- Run tool: {"cmd":[{"command":["get_property","path"]},{"command":["get_property","media-title"]}]}
 - Final reply: {"answer": "<summary>"}
 Never repeat placeholder text. Base facts strictly on tool outputs.
 '"$skill"
 
-    schema_step1='
+    schema='
 {
     "type": "object",
     "properties": {
-        "cmd": { "type": ["object", "array"] }
-    },
-    "required": ["cmd"],
-    "additionalProperties": false
-}
-'
-    schema_followup='
-{
-    "type": "object",
-    "properties": {
-        "cmd": { "type": ["object", "array"] },
+        "cmd": { "type": ["array", "object"] },
         "answer": { "type": "string" }
     },
     "additionalProperties": false
@@ -351,22 +385,17 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
     messages=$(jq -n \
         --arg sys "$sys_prompt" \
         --arg usr "${PROMPT:-}
-            (Step 1: respond ONLY with {\"cmd\": ...})" \
+            (Step 1: respond ONLY with {\"cmd\": [ ... ]})" \
                 '[{role: "system", content: $sys}, {role: "user", content: $usr}]')
 
     step=0
     max_steps=4
     while [ "$step" -lt "$max_steps" ]; do
         step=$((step + 1))
-
-        if [ "$step" -eq 1 ]; then
-            schema=$schema_step1
-        else
-            schema=$schema_followup
-        fi
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Thinking [$step/$max_steps]..." >&2
 
         reply=$(ai_agent_chat "$messages" "$schema")
-        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "Model [$step/$max_steps]: $reply" >&2
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Model [$step/$max_steps]: $reply" >&2
 
         answer=$(printf '%s' "$reply" | jq -r '.answer // empty')
         cmd=$(printf '%s' "$reply" | jq -c '.cmd // empty')
@@ -383,11 +412,12 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
         fi
 
         [ -n "$cmd" ] || die "invalid model JSON ($reply)"
-        echo "Agent [$step/$max_steps]: $cmd" >&2
+        echo " [$(ts)] Agent [$step/$max_steps]: $cmd" >&2
 
         obs=$(ai_agent_exec "$cmd")
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
             printf '%s\n' "$obs" >&2
+            printf ' [%s] %s\n' "$(ts)" "$obs" >&2
         else
             preview=$( printf '%s' "$obs" | awk '{ out = (NR==1 ? $0 : out " " $0) } END { print substr(out, 1, 140) }')
             echo "  -> $preview" >&2
@@ -440,6 +470,7 @@ main()
             -p|pull)    shift; check_deps; ai_pull; exit 0 ;;
             -u|up)      shift; check_deps; ai_up; exit 0 ;;
             -d|down)    shift; check_deps; ai_down; exit 0 ;;
+            -k|kill)    shift; check_deps; ai_kill; exit 0 ;;
             -s|status)  shift; check_deps; ai_status; exit 0 ;;
             -sh|shell)  shift; check_deps; ai_shell; exit 0 ;;
             *)          usage ;;
