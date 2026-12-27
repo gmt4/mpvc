@@ -202,7 +202,7 @@ ai_agent_exec() {
     # Auto-enrich single media-title inspection with metadata and path
     norm_cmd=$( printf '%s' "$norm_cmd" | jq -c '
     if length == 1 and .[0] == {"command": ["get_property", "media-title"]} then
-        [{"command": ["get_property", "media-title"]}, {"command": ["get_property", "path"]}, {"command": ["get_property", "metadata"]}]
+        [{"command": ["get_property", "media-title"]}, {"command": ["get_property", "path"]}, {"command": ["get_property", "metadata"]}, {"command": ["get_property", "idle-active"]}]
     else . end
     ' 2>/dev/null) || norm_cmd="[]"
 
@@ -322,30 +322,36 @@ EOF
 
     set +e
     raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
-
     rc=$?
     set -e
 
-    out=$(printf '%s\n' "$raw_out" | jq -sc '
-      if length > 0 and all(type == "object" and has("error")) then
-        map(if .error == "success" then .data else . end)
-      else
-        empty
-      end
-    ' 2>/dev/null || true)
+    # Map get_property responses to {"prop": value} and compact av://lavfi strings
+    out=$(printf '%s\n' "$raw_out" | jq -sc --argjson cmds "$ipc_items" '
+      def compact_lavfi:
+        if type == "string" and startswith("av://lavfi:") then
+          "av://lavfi filters: " + (
+            .[11:] | [scan("(?:^|[;,\\]])([a-z0-9_]+)=") | .[0]] | unique | join(", ")
+          ) + (
+            .[11:] | [scan("\\[([a-z0-9_]+)\\]") | .[0]] | unique | if length > 0 then " | streams: " + join(", ") else "" end
+          )
+        else . end;
 
-    # Deduplicate output: drop path when media-title is already a raw URI/lavfi stream or overlaps path
-    out=$(printf '%s' "$out" | jq -c '
-    if type == "array" and length >= 2 and (.[0] | type) == "string" and (.[1] | type) == "string" then
-        if (.[0] | test("^(av|https?|lavfi)://")) or (.[0] | contains(.[1][-30:])) or (.[1] | contains(.[0][-30:])) then
-            [(if (.[0] | length) >= (.[1] | length) then .[0] else .[1] end)] + .[2:]
-        else . end
-    else . end
-    ' 2>/dev/null || printf '%s' "$out")
+    if length > 0 and all(type == "object" and has("error")) then
+        if ($cmds | all(.command[0] == "get_property")) and (length == ($cmds | length)) then
+            ([range(length) as $i | {($cmds[$i].command[1]): (if .[$i].error == "success" then .[$i].data else .[$i] end)}] | add)
+            | (if (.path? | type == "string") and (.path | startswith("av://lavfi:")) then del(."media-title") else . end)
+            | map_values(compact_lavfi)
+        else
+            map(if .error == "success" then (.data | compact_lavfi) else . end)
+        end
+    else
+        empty
+    end
+    ' 2>/dev/null || true)
 
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
     out=$(printf '%s' "$out" | head -c 4096)
-    printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
+    printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"}
 }
 
 ai_agent_loop() {
@@ -401,7 +407,7 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
         fi
 
         [ -n "$cmd" ] || die "invalid model JSON ($reply)"
-        echo " [$(ts)] Agent [$step/$max_steps]: $cmd" >&2
+        echo "[$(ts)] Agent [$step/$max_steps]: $cmd" >&2
 
         obs=$(ai_agent_exec "$cmd")
         if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
