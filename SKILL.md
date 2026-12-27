@@ -4,34 +4,29 @@ description: Control audio and video playback via mpvc-ai sandboxed JSON IPC com
 version: 2.0
 ---
 
-# mpv JSON IPC Guide
+# mpv IPC Tool Guide
+Set `"cmd"` to `{"command":[...]}` or a batch array `[{"command":[...]},...]` (max 8; never wrap array in `{"command":...}`).
 
-When running a tool, set `"cmd"` to:
-- **Single command:** `{"command": ["find_archive", "lofi"]}`
-- **Batch (up to 8 commands):** `[{"command": ["set_property", "volume", 40]}, {"command": ["find_archive", "lofi"]}]` (do NOT wrap a batch inside `{"command": ...}`)
+Rules:
+- Batch related `get_property` calls in one array.
+- For music/genre/track info, batch `media-title`, `path`, and `metadata`.
+- Max volume 80 unless user explicitly requests higher.
+- Only use URLs pasted by user.
 
-## Rules
-- Batch related read queries into a single JSON array to minimize steps.
-- Keep volume at 80 or below unless explicitly asked to go higher.
-- Use only the exact command names and properties listed below.
+Archive & Load:
+- `["play_archive", "<query>", "append-play"|"append"|"replace"]`
+- `["find_archive", "<query>"]` (`""` lists all)
 
-## Local Archive & Playback
-- Play matching local tracks immediately: `{"command":["play_archive","lofi","append-play"]}`
-  - Modes: `"replace"` (clears playlist avoid), `"append"` (add to queue), `"append-play"` (add to queue and play if idle)
-- List matching files without playing: `{"command":["find_archive","chill"]}` (pass `""` to list all)
-- Only use web links if explicitly pasted by the user
+Read (`["get_property", "<prop>"]`):
+- Media: `media-title`, `metadata`, `filename`, `path`, `idle-active`
+- State: `pause`, `volume`, `mute`, `speed`, `playback-time`, `duration`, `percent-pos`
+- Lists: `playlist`, `playlist-pos`, `playlist-count`, `chapter`, `chapter-list`, `track-list`
 
-## Inspection (get_property)
-- Track & media info: `media-title`, `metadata`, `filename`, `path`, `idle-active`
-- Player state: `pause`, `volume`, `mute`, `speed`, `playback-time`, `duration`, `percent-pos`
-- Lists & streams: `playlist`, `playlist-pos`, `playlist-count`, `chapter`, `chapter-list`, `track-list`
-- Example batch query: `[{"command":["get_property","media-title"]},{"command":["get_property","volume"]},{"command":["get_property","pause"]}]`
-
-## Playback & Controls
-- Play / pause / mute: `{"command":["cycle","pause"]}`, `{"command":["cycle","mute"]}`, `{"command":["set_property","pause",true]}`
-- Stop & skip: `{"command":["stop"]}`, `{"command":["playlist-next"]}`, `{"command":["playlist-prev"]}`
-- Jump to item/chapter (0-based integer): `{"command":["set_property","playlist-pos",0]}`, `{"command":["set_property","chapter",2]}`
-- Switch audio/subtitle track (integer ID from `track-list`): `{"command":["set_property","aid",1]}`, `{"command":["set_property","sid",2]}`
-- Volume & speed: `{"command":["set_property","volume",50]}`, `{"command":["set_property","speed",1.25]}`
-- Seeking (seconds): `{"command":["seek",15,"relative"]}`, `{"command":["seek",120,"absolute"]}`
+Control:
+- `["cycle", "pause"|"mute"|"loop-playlist"|"loop-file"]`
+- `["set_property", "pause"|"mute", true|false]`
+- `["set_property", "volume", 0..80]` | `["set_property", "speed", 0.25..4.0]`
+- `["set_property", "playlist-pos"|"chapter"|"aid"|"sid"|"vid", <0-based-int>]`
+- `["stop"]` | `["playlist-next"]` | `["playlist-prev"]`
+- `["seek", <seconds>, "relative"|"absolute"|"absolute-percent"]`
 
