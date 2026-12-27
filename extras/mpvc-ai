@@ -130,30 +130,11 @@ ai_kill() {
     echo "$PROGNAME: Aborted active agent tasks and reset Ollama." >&2
 }
 
-ai_shell() {
+ai_run_agent() {
+    tty_flag=$1
+    shift
     ai_up
-    podman run --rm -it \
-        --pod "$MPVC_AI_POD" \
-        --read-only \
-        --tmpfs /tmp \
-        -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
-        -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
-        -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
-        -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
-        -e MPVC_SOCKET=/tmp/mpvsocket0 \
-        -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
-        -e HOME=/tmp \
-        -w /workspace \
-        "$MPVC_AI_AGENT_IMG" \
-        sh
-}
-
-ai_ask() {
-    [ $# -gt 0 ] || die "missing prompt (see '$PROGNAME help')"
-    prompt="$*"
-    ai_up
-
-    podman run --rm -i \
+    podman run --rm "$tty_flag" \
         --pod "$MPVC_AI_POD" \
         --read-only \
         --tmpfs /tmp \
@@ -167,11 +148,21 @@ ai_ask() {
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
         -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
         -e MPVC_AI_VERBOSE="${MPVC_AI_VERBOSE:-0}" \
-        -e PROMPT="$prompt" \
+        -e PROMPT="${prompt:-}" \
         -e HOME=/tmp \
         -w /workspace \
         "$MPVC_AI_AGENT_IMG" \
-        mpvc-ai _loop
+        "$@"
+}
+
+ai_shell() {
+    ai_run_agent -it sh
+}
+
+ai_ask() {
+    [ $# -gt 0 ] || die "missing prompt (see '$PROGNAME help')"
+    prompt="$*"
+    ai_run_agent -i mpvc-ai _loop
 }
 
 # --- Sandboxed Container Agent Functions ---
@@ -353,7 +344,7 @@ EOF
     ' 2>/dev/null || printf '%s' "$out")
 
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
-    out=$(printf '%s' "$out" | head -c 2048)
+    out=$(printf '%s' "$out" | head -c 4096)
     printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"
 }
 
