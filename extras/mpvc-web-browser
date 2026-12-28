@@ -70,6 +70,13 @@ html_body_open()
         .file-row:hover, .dir-row:hover { background-color: #1e1e24; }
         .file-actions { display: flex; gap: 6px; flex-shrink: 0; }
         @media (hover: none) { .file-actions { opacity: 1; } }
+
+        .row form, .file-row form { order: 1; flex-shrink: 0; }
+        .dir-name, .file-name { order: 2; padding-left: 4px; padding-right: 10px; word-break: break-word; flex-grow: 1; }
+        @media (max-width: 768px) {
+          .row, .file-row { padding: 6px 4px; gap: 8px; }
+          button.btn-compact { min-width: 34px; min-height: 34px; font-size: 1.1rem; }
+        }
     </style>
 </head>
 <body>
