@@ -57,6 +57,17 @@ ensure_socket() {
     fi
 }
 
+search_archive() {
+    for q in "$@"; do
+        for term in $(printf '%s' "$q" | tr ',' ' '); do
+            case "$term" in ''|and|or) continue ;; esac
+            find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${term}*" 2>/dev/null || true
+        done
+    done | awk '!seen[$0]++'
+}
+
+# --- Container Agent Functions ---
+
 ai_pull() {
     echo "$PROGNAME: Building local $MPVC_AI_AGENT_IMG image..." >&2
     podman build -t "$MPVC_AI_AGENT_IMG" - << 'EOF' >/dev/null
@@ -76,7 +87,6 @@ EOF
         "$MPVC_AI_OLLAMA_IMG" \
         -c "ollama serve >/dev/null 2>&1 & pid=\$!; sleep 2; ollama pull '$MPVC_AI_MODEL'; kill \$pid"
 }
-
 
 ai_up() {
     [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: starting model ($MPVC_AI_MODEL)..." >&2
@@ -210,13 +220,9 @@ ai_agent_exec() {
     | .command[1]
     ' 2>/dev/null || true)
 
-    if printf '%s' "$norm_cmd" | jq -e 'any(.[]; type == "object" and .command[0] == "find_archive")' >/dev/null 2>&1; then
-        while IFS= read -r q; do
-            res=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${q}*" 2>/dev/null | head -n 20)
-            archive_out="${archive_out}${res:-No matching files found.}\n"
-        done << EOF
-$queries
-EOF
+    if [ -n "$queries" ]; then
+        res=$(printf '%s\n' "$queries" | while IFS= read -r q; do search_archive "$q"; done | awk '!seen[$0]++' | head -n 20)
+        archive_out="${res:-No matching files found.}\n"
     fi
 
     # Expand play_archive into real loadfile commands so safe_ipc validates every path
@@ -224,8 +230,8 @@ EOF
     if [ -n "$play_req" ]; then
         pq=$(printf '%s' "$play_req" | jq -r '.command[1] // ""')
         pmode=$( printf '%s' "$play_req" | jq -r '.command[2] // "append-play"')
-        loaded=$(find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${pq}*" 2>/dev/null | head -n 5 | jq -Rsc --arg m "$pmode" '
-        split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", .value, (if .key == 0 then $m else "append" end)]})')
+        loaded=$(search_archive "$pq" | head -n 5 | jq -Rsc --arg m "$pmode" 'split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", .value, (if .key == 0 then $m else "append" end)]})')
+
         norm_cmd=$(printf '%s' "$norm_cmd" | jq -c --argjson add "$loaded" '[.[] | select(.command[0] != "play_archive")] + $add')
         archive_out=$(printf '%s' "$loaded" | jq -r 'if length == 0 then "No matching files found.\n" else map("Loaded: " + .command[1]) | join("\n") + "\n" end')
     fi
