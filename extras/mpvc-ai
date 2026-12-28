@@ -348,7 +348,7 @@ EOF
 
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
     out=$(printf '%s' "$out" | head -c 4096)
-    printf 'Output: %s' "${out:-<empty>}"}
+    printf 'Output: %s' "${out:-<empty>}"
 }
 
 ai_agent_loop() {
