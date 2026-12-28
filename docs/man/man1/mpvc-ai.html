@@ -152,39 +152,41 @@
            <h1 id="name">
     <a href="#name" class="anchor-heading" aria-labelledby="name"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> NAME
 </h1>
-<p>mpvc-ai -- Offline Podman wrapper for controlling mpvc with a local LLM</p>
+<p>mpvc-ai -- Sandboxed offline Podman pod wrapper for controlling mpvc via local Ollama + SKILL.md</p>
 <h1 id="synopsis">
     <a href="#synopsis" class="anchor-heading" aria-labelledby="synopsis"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> SYNOPSIS
 </h1>
-<p><strong>mpvc-ai</strong> [<em>command</em>] [<em>prompt</em>]</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>usage: mpvc-ai [pull|up|down|status|shell|ask &lt;prompt&gt;]  # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
+  -a|ask &lt;txt&gt; : Send prompt to local model
+  -d|down      : Stop pod and containers
+  -h|help      : Show this help text
+  -m|model &lt;m&gt; : Set Ollama model [qwen2.5-coder:3b]
+  -p|pull      : Build image and fetch model
+  -s|status    : Check pod and socket state
+  -S|socket &lt;p&gt;: Set mpv socket [~/.config/mpvc/mpvsocket0]
+  -sh|shell    : Open sandboxed container shell
+  -u|up        : Start offline pod and service
+  -v|verbose   : Print raw JSON and outputs
+  *tips: If unsure where to start, run: mpvc-ai pull &amp;&amp; mpvc-ai ask "play lofi"
+</code></pre></div></div>
 <h1 id="description">
     <a href="#description" class="anchor-heading" aria-labelledby="description"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> DESCRIPTION
 </h1>
-<p><strong>mpvc-ai</strong> lets you control a local <code class="language-plaintext highlighter-rouge">mpv</code> instance using natural language. It runs a local Ollama model inside an air-gapped Podman pod (<code class="language-plaintext highlighter-rouge">--network=none</code>) alongside a read-only Alpine agent container that reads <code class="language-plaintext highlighter-rouge">SKILL.md</code> and executes only allowlisted <code class="language-plaintext highlighter-rouge">mpvc</code> subcommands over the host Unix socket.</p>
-<h1 id="commands">
-    <a href="#commands" class="anchor-heading" aria-labelledby="commands"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> COMMANDS
+<p><strong>mpvc-ai</strong> lets you control a local <code class="language-plaintext highlighter-rouge">mpv</code> instance using natural language. It runs a local Ollama model inside an air-gapped Podman pod (<code class="language-plaintext highlighter-rouge">--network=none</code>) alongside a read-only Alpine agent container that reads <code class="language-plaintext highlighter-rouge">SKILL.md</code>, validates JSON commands against a strict <code class="language-plaintext highlighter-rouge">jq</code> allowlist, and sends safe <code class="language-plaintext highlighter-rouge">mpv</code> IPC commands over the host Unix socket via <code class="language-plaintext highlighter-rouge">nc</code>.</p>
+<h1 id="options">
+    <a href="#options" class="anchor-heading" aria-labelledby="options"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> OPTIONS
 </h1>
-<ul>
- <li><strong>pull</strong>: Builds the local agent container image and downloads the Ollama model into a Podman volume (the only step requiring internet access).
- <li><strong>up</strong>: Starts the offline Podman pod and background Ollama service, launching <code class="language-plaintext highlighter-rouge">mpv</code> on the host socket if needed.
- <li><strong>down</strong>: Stops and removes the Podman pod and its containers.
- <li><strong>status</strong>: Prints the Podman pod state and checks whether the host <code class="language-plaintext highlighter-rouge">mpv</code> socket exists.
- <li><strong>shell</strong>: Opens an interactive shell inside the read-only sandboxed container.
- <li><strong>ask</strong> <em>prompt</em>: Sends a natural-language request to the local model and runs the resulting safe <code class="language-plaintext highlighter-rouge">mpvc</code> commands (up to 4 reasoning steps).
- <li><strong>-h, --help, help</strong>: Prints the usage summary and exits.
-</ul>
-<h1 id="environment">
-    <a href="#environment" class="anchor-heading" aria-labelledby="environment"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> ENVIRONMENT
-</h1>
-<ul>
- <li><strong>MPVC_AI_MODEL</strong>: Ollama model tag to pull and query. Defaults to <code class="language-plaintext highlighter-rouge">qwen2.5-coder:3b</code>.
- <li><strong>MPVC_AI_VERBOSE</strong>: Set to <code class="language-plaintext highlighter-rouge">1</code> to print raw model JSON responses and full command outputs to stderr during <code class="language-plaintext highlighter-rouge">ask</code>. Defaults to <code class="language-plaintext highlighter-rouge">0</code>.
- <li><strong>MPVC_SOCKET</strong>: Path to the host <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket mounted into the container. Defaults to <code class="language-plaintext highlighter-rouge">$XDG_CONFIG_HOME/mpvc/mpvsocket0</code> (<code class="language-plaintext highlighter-rouge">~/.config/mpvc/mpvsocket0</code>).
- <li><strong>MPVC_SKILL</strong>: Custom path to the <code class="language-plaintext highlighter-rouge">SKILL.md</code> prompt file. defaults to <code class="language-plaintext highlighter-rouge">$XDG_DATA_HOME/mpvc/docs/SKILL.md</code>.
- <li><strong>MPVC_AI_KEEP_ALIVE</strong>: Duration Ollama keeps the model loaded in memory between requests. Defaults to <code class="language-plaintext highlighter-rouge">30m</code>.
- <li><strong>MPVC_AI_POD</strong>: Name of the offline Podman pod. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ai</code>.
- <li><strong>MPVC_AI_VOL</strong>: Name of the Podman volume storing pulled Ollama models. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ollama-models</code>.
-</ul>
+<p>-a, ask <em>prompt</em> : Sends a natural-language request to the local model and runs the resulting safe <code class="language-plaintext highlighter-rouge">mpv</code> IPC commands (up to 4 reasoning steps).</p>
+<p>-d, down : Stops and removes the Podman pod and its containers.</p>
+<p>-k, kill : Force-stops active agent containers and restarts the background Ollama container.</p>
+<p>-m, model <em>model</em> : Sets the Ollama model tag for the current invocation. Defaults to <code class="language-plaintext highlighter-rouge">qwen2.5-coder:3b</code>.</p>
+<p>-p, pull : Builds the local Alpine/<code class="language-plaintext highlighter-rouge">jq</code> agent container image and downloads the Ollama model into a Podman volume (the only step requiring internet access).</p>
+<p>-s, status : Prints the Podman pod state and checks whether the host <code class="language-plaintext highlighter-rouge">mpv</code> socket exists.</p>
+<p>-S, socket <em>path</em> : Sets the host <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket path. Defaults to <code class="language-plaintext highlighter-rouge">$XDG_CONFIG_HOME/mpvc/mpvsocket0</code> (<code class="language-plaintext highlighter-rouge">~/.config/mpvc/mpvsocket0</code>).</p>
+<p>-sh, shell : Opens an interactive shell inside the read-only sandboxed container.</p>
+<p>-u, up : Starts the offline Podman pod and background Ollama service, launching <code class="language-plaintext highlighter-rouge">mpv</code> on the host socket if needed.</p>
+<p>-v, verbose : Prints step timestamps, raw model JSON responses, and command outputs to stderr.</p>
+<p>-h, help : Prints the usage summary and exits.</p>
 <h1 id="examples">
     <a href="#examples" class="anchor-heading" aria-labelledby="examples"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> EXAMPLES
 </h1>
@@ -192,14 +194,35 @@
 <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ mpvc-ai pull
 </code></pre></div></div>
 <p>Send a natural-language playback request with verbose agent output:</p>
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ MPVC_AI_VERBOSE=1 mpvc-ai ask "play some lofi tracks and set volume to 40"
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ mpvc-ai -v ask "play some lofi tracks and set volume to 40"
 </code></pre></div></div>
+<p>Query using a custom Ollama model and socket:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ mpvc-ai -m qwen2.5-coder:7b -S /tmp/mpvsocket ask "skip to next track"
+</code></pre></div></div>
+<h1 id="environment">
+    <a href="#environment" class="anchor-heading" aria-labelledby="environment"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> ENVIRONMENT
+</h1>
+<ul>
+ <li><code class="language-plaintext highlighter-rouge">MPVC_CONFIG_DIR</code>: Base configuration directory for <code class="language-plaintext highlighter-rouge">mpvc</code>. Defaults to <code class="language-plaintext highlighter-rouge">$XDG_CONFIG_HOME/mpvc</code> (<code class="language-plaintext highlighter-rouge">~/.config/mpvc</code>).
+ <li><code class="language-plaintext highlighter-rouge">MPVC_SOCKET</code>: Path to the host <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket mounted into the container. Defaults to <code class="language-plaintext highlighter-rouge">$MPVC_CONFIG_DIR/mpvsocket0</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_SKILL</code>: Custom path to the <code class="language-plaintext highlighter-rouge">SKILL.md</code> prompt file. Defaults to <code class="language-plaintext highlighter-rouge">$XDG_DATA_HOME/mpvc/docs/SKILL.md</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_MODEL</code>: Ollama model tag to pull and query. Defaults to <code class="language-plaintext highlighter-rouge">qwen2.5-coder:3b</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_KEEP_ALIVE</code>: Duration Ollama keeps the model loaded in memory between requests. Defaults to <code class="language-plaintext highlighter-rouge">1h</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_POD</code>: Name of the offline Podman pod. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ai</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_VOL</code>: Name of the Podman volume storing pulled Ollama models. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ollama-models</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_OLLAMA_HOST</code>: Host address for Ollama API requests inside the pod. Defaults to <code class="language-plaintext highlighter-rouge">127.0.0.1</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_OLLAMA_PORT</code>: Port for Ollama API requests inside the pod. Defaults to <code class="language-plaintext highlighter-rouge">11434</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_OLLAMA_IMG</code>: Container image used for the Ollama service. Defaults to <code class="language-plaintext highlighter-rouge">docker.io/ollama/ollama:latest</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_AGENT_IMG</code>: Local container image tag built for the sandboxed agent. Defaults to <code class="language-plaintext highlighter-rouge">localhost/mpvc-agent:latest</code>.
+ <li><code class="language-plaintext highlighter-rouge">MPVC_AI_VERBOSE</code>: Set to <code class="language-plaintext highlighter-rouge">1</code> to print raw model JSON responses and command outputs to stderr. Defaults to <code class="language-plaintext highlighter-rouge">0</code>.
+</ul>
 <h1 id="files">
     <a href="#files" class="anchor-heading" aria-labelledby="files"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> FILES
 </h1>
 <ul>
- <li><code class="language-plaintext highlighter-rouge">~/.config/mpvc/mpvsocket0</code>: Default <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket mounted into the agent container.
- <li><code class="language-plaintext highlighter-rouge">SKILL.md</code>: Instruction file mounted read-only into <code class="language-plaintext highlighter-rouge">/workspace/SKILL.md</code> to guide model command selection.
+ <li><code class="language-plaintext highlighter-rouge">~/.config/mpvc/mpvsocket0</code>: Default <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket mounted into the agent container at <code class="language-plaintext highlighter-rouge">/tmp/mpvsocket0</code>.
+ <li><code class="language-plaintext highlighter-rouge">~/.config/mpvc/ytdl-archive</code>: Local media archive directory mounted read-only into the agent container for <code class="language-plaintext highlighter-rouge">find_archive</code> and <code class="language-plaintext highlighter-rouge">play_archive</code> lookups.
+ <li><code class="language-plaintext highlighter-rouge">~/.local/share/mpvc/docs/SKILL.md</code>: Instruction file mounted read-only into <code class="language-plaintext highlighter-rouge">/workspace/SKILL.md</code> to guide model command selection.
 </ul>
 <h1 id="see-also">
     <a href="#see-also" class="anchor-heading" aria-labelledby="see-also"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> SEE ALSO
@@ -208,17 +231,17 @@
 <h1 id="author">
     <a href="#author" class="anchor-heading" aria-labelledby="author"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> AUTHOR
 </h1>
-<p>Manual written by gmt4. See the <a href="https://github.com/gmt4/mpvc" title="gmt4/mpvc GitHub repository">mpvc repository</a> for more information.</p>
+<p>Manual written by gmt4. See https://github.com/gmt4/mpvc for more information.</p>
 <h1 id="reporting-bugs">
     <a href="#reporting-bugs" class="anchor-heading" aria-labelledby="reporting-bugs"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> REPORTING BUGS
 </h1>
-<p>Report bugs on the <a href="https://github.com/gmt4/mpvc" title="gmt4/mpvc GitHub issues">mpvc issue tracker</a>.</p>
+<p>Report bugs at: https://github.com</p>
        </main>
 <hr>
 <footer>
    <div class="d-flex mt-2">
        <p class="text-small mb-0 mr-2">
-          Page last modified: <span class="d-inline-block">Dec 25 2026 at 12:00 AM</span>.
+          Page last modified: <span class="d-inline-block">Dec 28 2026 at 12:00 AM</span>.
        </p>
    </div>
  <div class="d-md-none mt-4 fs-2">
