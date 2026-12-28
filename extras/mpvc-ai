@@ -111,7 +111,7 @@ ai_up() {
 
     [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod $MPVC_AI_POD ready." >&2
 
-    echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=$MPVC_SOCKET)." >&2
+    echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=~${MPVC_SOCKET#"$HOME"})." >&2
 }
 
 ai_down() {
@@ -342,7 +342,9 @@ EOF
     if length > 0 and all(type == "object" and has("error")) then
         if ($cmds | all(.command[0] == "get_property")) and (length == ($cmds | length)) then
             ([range(length) as $i | {($cmds[$i].command[1]): (if .[$i].error == "success" then .[$i].data else .[$i] end)}] | add)
-            | (if (.path? | type == "string") and (.path | startswith("av://lavfi:")) then del(."media-title") else . end)
+            | (if (.path? | type == "string") and (.path | startswith("av://lavfi:")) then
+                ."media-title" = "Synthesized lavfi audio stream"
+                else . end)
             | map_values(compact_lavfi)
         else
             map(if .error == "success" then (.data | compact_lavfi) else . end)
@@ -365,11 +367,12 @@ ai_agent_loop() {
 
     # Single static system prompt preserves Ollama KV cache across all steps
     sys_prompt='
-Output compact single-line JSON only. Always include a short "thought" first.
-- Run tool: {"thought":"Check current track","cmd":[{"command":["get_property","media-title"]}]}
-- Reply: {"thought":"Have track name","answer":"<summary>"}
-- Plan: You have '$max_steps' tries to answer, plan accordingly, not repeat unsuccessful commands/tries.
+Output compact single-line JSON only with a short "thought" first.
+- Run tool: {"thought":"Inspect state","cmd":[{"command":["get_property","media-title"]}]}
+- Reply: {"thought":"Describe result","answer":"<concise reply>"}
+- Rules: Never repeat the same "cmd". Once you receive "Output:", respond immediately with "answer".
 '"$skill"
+
 
     schema='
     {
@@ -411,21 +414,23 @@ Output compact single-line JSON only. Always include a short "thought" first.
             return 0
         fi
 
+        if [ "$cmd" = "${last_cmd:-}" ]; then
+            obs="Output: Already executed $cmd. Do NOT run any more commands. Answer now using the previous output."
+        else
+            last_cmd="$cmd"
+            obs=$(ai_agent_exec "$cmd")
+        fi
+
         [ -n "$cmd" ] || die "invalid model JSON ($reply)"
-        echo "[$(ts)] Agent [$step/$max_steps]: $cmd" >&2
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Agent [$step/$max_steps]: $cmd" >&2
 
         obs=$(ai_agent_exec "$cmd")
-        if [ "${MPVC_AI_VERBOSE:-0}" = "1" ]; then
-            printf '[%s] %s\n' "$(ts)" "$obs" >&2
-        else
-            preview=$( printf '%s' "$obs" | awk '{ out = (NR==1 ? $0 : out " " $0) } END { print substr(out, 1, 140) }')
-            echo "  -> $preview" >&2
-        fi
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Output [$step/$max_steps]: $obs" >&2
 
         messages=$(printf '%s' "$messages" | jq \
             --arg asst "$reply" \
             --arg obs "$obs
-Respond with {\"answer\": \"...\"} or another {\"cmd\": \"...\"}." \
+Respond with {\"answer\": \"...\"} or a different {\"cmd\": \"...\"} if you still lack info." \
             '. + [{role: "assistant", content: $asst}, {role: "user", content: $obs}]')
     done
 
