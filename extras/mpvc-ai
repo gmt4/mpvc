@@ -79,7 +79,7 @@ EOF
 
 
 ai_up() {
-    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: starting model..." >&2
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: starting model ($MPVC_AI_MODEL)..." >&2
 
     podman image exists "$MPVC_AI_AGENT_IMG" 2>/dev/null || die "agent image missing; run '$PROGNAME pull' first"
     ensure_socket
@@ -100,7 +100,7 @@ ai_up() {
         podman pod start "$MPVC_AI_POD" >/dev/null
     fi
 
-    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: warming model..." >&2
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: warming model ($MPVC_AI_MODEL)..." >&2
 
     # Warm model only if not already loaded in Ollama RAM
     if ! podman exec "${MPVC_AI_POD}-ollama" ollama ps 2>/dev/null | grep -q "$MPVC_AI_MODEL"; then
@@ -109,7 +109,7 @@ ai_up() {
             "http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}/api/generate" >/dev/null 2>&1 || true
     fi
 
-    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod '$MPVC_AI_POD' ready." >&2
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod $MPVC_AI_POD ready." >&2
 
     echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=$MPVC_SOCKET)." >&2
 }
@@ -177,7 +177,7 @@ ai_agent_chat() {
         --arg model "$MPVC_AI_MODEL" \
         --argjson msgs "$messages_json" \
         --argjson fmt "$schema_json" \
-        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 120, num_ctx: 2048}, messages: $msgs}')
+        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 256, num_ctx: 4096}, messages: $msgs}')
 
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
@@ -189,12 +189,9 @@ ai_agent_exec() {
     norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
       (if type == "object" and (keys == ["command"]) and (.command | type == "array") and ((.command[0] | type) == "object") then
         .command
-      elif type == "array" then
-        .
-      elif type == "object" then
-        [.]
-      else
-        []
+      elif type == "array" then .
+      elif type == "object" then [.]
+      else []
       end)
       | map(if type == "array" then {command: .} else . end)
     ' 2>/dev/null) || norm_cmd="[]"
@@ -236,7 +233,7 @@ EOF
     # 2. Validate remaining commands against the mpv IPC allowlist
     ipc_items=$(printf '%s' "$norm_cmd" | jq -c '[.[] | select(.command[0] != "find_archive")]' 2>/dev/null) || ipc_items="[]"
     if [ "$ipc_items" = "[]" ] && [ -n "$archive_out" ]; then
-        printf 'Exit: 0 | Output: %b' "$archive_out"
+        printf 'Output: %b' "$archive_out"
         return 0
     fi
 
@@ -316,12 +313,12 @@ EOF
     ' 2>/dev/null) || true
 
     if [ -z "$safe_ipc" ]; then
-        printf 'Exit: 1 | Output: Command rejected. Check command syntax in SKILL.md.'
+        printf 'Output: Command rejected. Check command syntax in SKILL.md.'
         return 0
     fi
 
     set +e
-    raw_out=$(printf '%s\n' "$safe_ipc" | nc -w 1 local:"$MPVC_SOCKET" 2>&1)
+    raw_out=$(printf '%s\n' "$safe_ipc" | nc local:"$MPVC_SOCKET" 2>&1)
     rc=$?
     set -e
 
@@ -351,31 +348,35 @@ EOF
 
     [ -n "$archive_out" ] && out=$(printf '%b%s' "$archive_out" "$out")
     out=$(printf '%s' "$out" | head -c 4096)
-    printf 'Exit: %s | Output: %s' "$rc" "${out:-<empty>}"}
+    printf 'Output: %s' "${out:-<empty>}"}
 }
 
 ai_agent_loop() {
     [ -r /workspace/SKILL.md ] || die "SKILL.md missing inside container"
     skill=$(cat /workspace/SKILL.md)
+    step=0
+    max_steps=4
 
     # Single static system prompt preserves Ollama KV cache across all steps
-sys_prompt='
-You are a media control agent. Output ONLY compact single-line JSON with no newlines or indentation.
-- Run tool: {"cmd":[{"command":["get_property","path"]},{"command":["get_property","media-title"]}]}
-- Final reply: {"answer": "<summary>"}
-Never repeat placeholder text. Base facts strictly on tool outputs.
+    sys_prompt='
+Output compact single-line JSON only. Always include a short "thought" first.
+- Run tool: {"thought":"Check current track","cmd":[{"command":["get_property","media-title"]}]}
+- Reply: {"thought":"Have track name","answer":"<summary>"}
+- Plan: You have '$max_steps' tries to answer, plan accordingly, not repeat unsuccessful commands/tries.
 '"$skill"
 
     schema='
-{
-    "type": "object",
-    "properties": {
-        "cmd": { "type": ["array", "object"] },
-        "answer": { "type": "string" }
-    },
-    "additionalProperties": false
-}
-'
+    {
+        "type":"object",
+        "required":["thought"],
+        "properties":
+        {
+            "thought":{"type":"string"},
+            "cmd":{"type":["array","object"]},
+            "answer":{"type":"string"}
+        },
+        "additionalProperties":false
+    }'
 
     messages=$(jq -n \
         --arg sys "$sys_prompt" \
@@ -383,8 +384,6 @@ Never repeat placeholder text. Base facts strictly on tool outputs.
             (Step 1: respond ONLY with {\"cmd\": [ ... ]})" \
                 '[{role: "system", content: $sys}, {role: "user", content: $usr}]')
 
-    step=0
-    max_steps=4
     while [ "$step" -lt "$max_steps" ]; do
         step=$((step + 1))
         [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Thinking [$step/$max_steps]..." >&2
