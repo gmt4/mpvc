@@ -322,6 +322,12 @@ EOF
     rc=$?
     set -e
 
+    # Surface socket errors (e.g., dead mpv) instead of swallowing them in jq
+    if [ "$rc" -ne 0 ]; then
+      printf ' Output: mpv socket error (%s)' "${raw_out:-exit $rc}"
+      return 0
+    fi
+
     # Map get_property responses to {"prop": value} and compact av://lavfi strings
     out=$(printf '%s\n' "$raw_out" | jq -sc --argjson cmds "$ipc_items" '
       def compact_lavfi:
