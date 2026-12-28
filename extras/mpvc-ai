@@ -111,7 +111,7 @@ ai_up() {
 
     [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod $MPVC_AI_POD ready." >&2
 
-    echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=~${MPVC_SOCKET#"$HOME"})." >&2
+    [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=~${MPVC_SOCKET#"$HOME"})." >&2
 }
 
 ai_down() {
