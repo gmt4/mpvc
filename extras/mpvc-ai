@@ -121,7 +121,7 @@ ai_down() {
 
 ai_status() {
     podman pod ps --filter "name=$MPVC_AI_POD"
-    [ -S "$MPVC_SOCKET" ] && echo "Socket: $MPVC_SOCKET (active)" || echo "Socket: $MPVC_SOCKET (missing)"
+    [ -S "$MPVC_SOCKET" ] && echo "Socket: ~${MPVC_SOCKET#"$HOME"} (active)" || echo "Socket: ~${MPVC_SOCKET#"$HOME"} (missing)"
 }
 
 ai_kill() {
@@ -414,6 +414,9 @@ Output compact single-line JSON only with a short "thought" first.
             return 0
         fi
 
+        [ -n "$cmd" ] || die "invalid model JSON ($reply)"
+        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Agent [$step/$max_steps]: $cmd" >&2
+
         if [ "$cmd" = "${last_cmd:-}" ]; then
             obs="Output: Already executed $cmd. Do NOT run any more commands. Answer now using the previous output."
         else
@@ -421,10 +424,6 @@ Output compact single-line JSON only with a short "thought" first.
             obs=$(ai_agent_exec "$cmd")
         fi
 
-        [ -n "$cmd" ] || die "invalid model JSON ($reply)"
-        [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Agent [$step/$max_steps]: $cmd" >&2
-
-        obs=$(ai_agent_exec "$cmd")
         [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] Output [$step/$max_steps]: $obs" >&2
 
         messages=$(printf '%s' "$messages" | jq \
