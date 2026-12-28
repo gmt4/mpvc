@@ -843,13 +843,13 @@ extras/mpvc-ai pull
 
 # start the offline pod on demand, inspects playback via IPC, and prints the summary (add -v to trace raw JSON turns)
 extras/mpvc-ai -v ask "what kind of music is currently playing"
-mpvc-ai: Offline pod 'mpvc-ai' is up (network=none, socket=/home/user/.config/mpvc/mpvsocket0).
-Model [1/4]: { "cmd": { "command": ["get_property", "media-title"] } }
-Agent [1/4]: {"command":["get_property","media-title"]}
-Exit: 0 | Output: ["8),2)':c=stereo:s=11025,lowpass=f=850,aecho=0.8:0.9:280:0.45[pad];[rain][pad]amix=inputs=2:normalize=0,afade=t=in:st=0:d=4"]
-Model [2/4]: { "answer": "The current music is playing in stereo with a lowpass filter at 850 Hz, an echo effect with a delay of 280 ms and a fade-in duration of 0.45 seconds. The audio is mixed with a rain sound effect and a pad effect." }
-
-The current music is playing in stereo with a lowpass filter at 850 Hz, an echo effect with a delay of 280 ms and a fade-in duration of 0.45 seconds. The audio is mixed with a rain sound effect and a pad effect.
+[20:04:45] mpvc-ai: starting model (qwen2.5-coder:3b)...
+[20:04:49] mpvc-ai: warming model (qwen2.5-coder:3b)...
+[19:09:53] Model  [1/4]: {"thought":"Inspect state","cmd":[{"command":["get_property","media-title"]}]}
+[19:09:53] Agent  [1/4]: [{"command":["get_property","media-title"]}]
+[19:09:53] Output [1/4]: {"media-title":"Synthesized lavfi audio stream","path":"av://lavfi filters: aecho, aevalsrc, afade, aformat, amix, anoisesrc, lowpass, volume | streams: pad, rain","metadata":{},"idle-active":false}
+[19:11:57] Model  [2/4]: {"thought":"Describe result","answer":"The current music is a synthesized lavfi audio stream."}
+The current music is a synthesized lavfi audio stream.
 
 # tear down the pod when you are done
 extras/mpvc-ai down

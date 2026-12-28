@@ -179,9 +179,8 @@
 <ul>
  <li><strong>MPVC_AI_MODEL</strong>: Ollama model tag to pull and query. Defaults to <code class="language-plaintext highlighter-rouge">qwen2.5-coder:3b</code>.
  <li><strong>MPVC_AI_VERBOSE</strong>: Set to <code class="language-plaintext highlighter-rouge">1</code> to print raw model JSON responses and full command outputs to stderr during <code class="language-plaintext highlighter-rouge">ask</code>. Defaults to <code class="language-plaintext highlighter-rouge">0</code>.
- <li><strong>QUIETFLAG</strong>: Controls <code class="language-plaintext highlighter-rouge">mpvc</code> output verbosity inside the agent container (<code class="language-plaintext highlighter-rouge">1</code> for quiet, <code class="language-plaintext highlighter-rouge">0</code> for normal output). Defaults to <code class="language-plaintext highlighter-rouge">1</code>.
  <li><strong>MPVC_SOCKET</strong>: Path to the host <code class="language-plaintext highlighter-rouge">mpv</code> IPC socket mounted into the container. Defaults to <code class="language-plaintext highlighter-rouge">$XDG_CONFIG_HOME/mpvc/mpvsocket0</code> (<code class="language-plaintext highlighter-rouge">~/.config/mpvc/mpvsocket0</code>).
- <li><strong>MPVC_SKILL</strong>: Custom path to the <code class="language-plaintext highlighter-rouge">SKILL.md</code> prompt file. Auto-detected from <code class="language-plaintext highlighter-rouge">$REPO_DIR/SKILL.md</code> or <code class="language-plaintext highlighter-rouge">$REPO_DIR/docs/SKILL.md</code> if unset.
+ <li><strong>MPVC_SKILL</strong>: Custom path to the <code class="language-plaintext highlighter-rouge">SKILL.md</code> prompt file. defaults to <code class="language-plaintext highlighter-rouge">$XDG_DATA_HOME/mpvc/docs/SKILL.md</code>.
  <li><strong>MPVC_AI_KEEP_ALIVE</strong>: Duration Ollama keeps the model loaded in memory between requests. Defaults to <code class="language-plaintext highlighter-rouge">30m</code>.
  <li><strong>MPVC_AI_POD</strong>: Name of the offline Podman pod. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ai</code>.
  <li><strong>MPVC_AI_VOL</strong>: Name of the Podman volume storing pulled Ollama models. Defaults to <code class="language-plaintext highlighter-rouge">mpvc-ollama-models</code>.
@@ -193,7 +192,7 @@
 <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ mpvc-ai pull
 </code></pre></div></div>
 <p>Send a natural-language playback request with verbose agent output:</p>
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ MPVC_AI_VERBOSE=1 mpvc-ai ask "play some lofi and set volume to 40"
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>$ MPVC_AI_VERBOSE=1 mpvc-ai ask "play some lofi tracks and set volume to 40"
 </code></pre></div></div>
 <h1 id="files">
     <a href="#files" class="anchor-heading" aria-labelledby="files"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> FILES
