@@ -345,8 +345,9 @@ mpvc_check_requirements()
     # recommened, and good to have, but not required
     echo "# Checking recommended deps:"
     for cmd in $MPVC_INSTALL_TOOLS_RECOMMENDED; do
-        if command -v "$cmd" | sed 's/^/  /'; then
-            $cmd --version | awk 'NR==1 { print "    "$1,$2,$3 }'
+        if cmd_path=$(command -v "$cmd"); then
+            printf ' %s\n' "$cmd_path"
+            "$cmd" --version 2>/dev/null | awk 'NR==1 { print " "$1,$2,$3 }' || true
         else
             echo "$PROGNAME: Warning: No $cmd found, is recommended, but not required"
         fi
