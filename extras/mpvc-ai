@@ -27,7 +27,8 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_CONFIG_DIR:=$XDG_CONFIG_HOME/mpvc}"
 : "${MPVC_SOCKET:=$MPVC_CONFIG_DIR/mpvsocket0}"
 : "${MPVC_AI_BIN:=$(command -v -- "$0")}"
-: "${MPVC_SKILL:=$XDG_DATA_HOME/mpvc/docs/SKILL.md}"
+: "${MPVC_AI_SKILL:=${MPVC_AI_SKILL:-$XDG_DATA_HOME/mpvc/docs/SKILL.md}}"
+: "${MPVC_AI_WORK:=$MPVC_CONFIG_DIR/ytdl-archive}"
 
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
@@ -46,7 +47,7 @@ ts()   { date +%H:%M:%S; }
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
     command -v mpv >/dev/null 2>&1 || die "mpv is required"
-    [ -r "$MPVC_SKILL" ] || die "SKILL.md not found at $MPVC_SKILL"
+    [ -r "$MPVC_AI_SKILL" ] || die "SKILL.md not found at $MPVC_AI_SKILL"
 }
 
 ensure_socket() {
@@ -150,8 +151,9 @@ ai_run_agent() {
         --tmpfs /tmp \
         -v "$MPVC_SOCKET:/tmp/mpvsocket0" \
         -v "$MPVC_AI_BIN:/usr/local/bin/mpvc-ai:ro" \
-        -v "$MPVC_SKILL:/workspace/SKILL.md:ro" \
-        -v "$MPVC_CONFIG_DIR/ytdl-archive:$MPVC_CONFIG_DIR/ytdl-archive:ro" \
+        -v "$MPVC_AI_SKILL:/workspace/SKILL.md:ro" \
+        -v "$MPVC_AI_WORK:/workspace/data:ro" \
+        \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
         -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
@@ -446,15 +448,19 @@ usage()
 {
     cat << EOF
 usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>] # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
-  -a|ask <txt> : Send prompt to local model
-  -d|down      : Stop pod and containers
   -h|help      : Show this help text
-  -m|model <m> : Set Ollama model [$MPVC_AI_MODEL]
+  -a|ask <txt> : Send prompt to local model
+  -u|up        : Start offline pod and service
+  -d|down      : Stop pod and containers
   -p|pull      : Build image and fetch model
   -s|status    : Check pod and socket state
-  -S|socket <p>: Set mpv socket [$MPVC_SOCKET]
+  -k|kill      : Abort tasks and reset Ollama
   -sh|shell    : Open sandboxed container shell
-  -u|up        : Start offline pod and service
+
+  -m|model <m> : Set Ollama model [$MPVC_AI_MODEL]
+  -S|socket <p>: Set mpv socket [$MPVC_SOCKET]
+  -f|file <p>  : Set custom SKILL.md [$MPVC_AI_SKILL]
+  -w|work <d>  : Set read-only work dir [$MPVC_AI_WORK]
   -v|verbose   : Print raw JSON and outputs
 *tips: If unsure where to start, run: $PROGNAME pull && $PROGNAME ask "play lofi"
 EOF
@@ -473,7 +479,10 @@ main()
         case "$1" in
             -S|socket)  MPVC_SOCKET="${2:?missing socket}"; shift 2 ;;
             -m|model)   MPVC_AI_MODEL="${2:?missing model}"; shift 2 ;;
+            -f|file)    MPVC_AI_SKILL="${2:?missing skill file}"; shift 2 ;;
+            -w|work)    MPVC_AI_WORK="${2:?missing work dir}"; shift 2 ;;
             -v|verbose) MPVC_AI_VERBOSE=1; shift ;;
+
             -h|help)    usage ;;
             -a|ask)     shift; check_deps; ai_ask "$@"; exit 0 ;;
             -p|pull)    shift; check_deps; ai_pull; exit 0 ;;
