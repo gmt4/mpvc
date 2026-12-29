@@ -142,7 +142,7 @@ ai_kill() {
 }
 
 ai_run_agent() {
-    tty_flag=$1
+    tty_flag="$1"
     shift
     ai_up
     podman run --rm "$tty_flag" \
@@ -155,7 +155,7 @@ ai_run_agent() {
         -v "$MPVC_AI_WORK:/workspace/data:ro" \
         \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
-        -e MPVC_AI_WORK="$MPVC_AI_WORK"
+        -e MPVC_AI_WORK="$MPVC_AI_WORK" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
         -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
@@ -180,8 +180,8 @@ ai_ask() {
 # --- Sandboxed Container Agent Functions ---
 
 ai_agent_chat() {
-    messages_json=$1
-    schema_json=$2
+    messages_json="$1"
+    schema_json="$2"
     api_path="/api/chat"
     endpoint="http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}${api_path}"
 
@@ -195,7 +195,7 @@ ai_agent_chat() {
 }
 
 ai_agent_exec() {
-    raw_cmd=$1
+    raw_cmd="$1"
 
     # Normalize single object, array, or nested {"command":[{...}]} into a flat array
     norm_cmd=$(printf '%s' "$raw_cmd" | jq -c '
