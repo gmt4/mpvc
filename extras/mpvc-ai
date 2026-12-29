@@ -258,7 +258,7 @@ ai_agent_chat() {
         --argjson ctx   "$MPVC_AI_CTX" \
         --argjson msgs  "$messages_json" \
         --argjson fmt   "$schema_json" \
-        '{model: $m, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 256, num_ctx: $ctx}, messages: $msgs}')
+        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 256, num_ctx: $ctx}, messages: $msgs}')
 
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
