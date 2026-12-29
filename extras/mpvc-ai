@@ -62,7 +62,7 @@ search_archive() {
     for q in "$@"; do
         for term in $(printf '%s' "$q" | tr ',' ' '); do
             case "$term" in ''|and|or) continue ;; esac
-            find "$MPVC_CONFIG_DIR/ytdl-archive" -maxdepth 2 -type f ! -name '.*' -iname "*${term}*" 2>/dev/null || true
+            find "/workspace/data" -maxdepth 2 -type f ! -name '.*' -iname "*${term}*" 2>/dev/null || true
         done
     done | awk '!seen[$0]++'
 }
@@ -155,7 +155,7 @@ ai_run_agent() {
         -v "$MPVC_AI_WORK:/workspace/data:ro" \
         \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
-        -e MPVC_CONFIG_DIR="$MPVC_CONFIG_DIR" \
+        -e MPVC_AI_WORK="$MPVC_AI_WORK"
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
         -e MPVC_AI_OLLAMA_PORT="$MPVC_AI_OLLAMA_PORT" \
@@ -232,8 +232,7 @@ ai_agent_exec() {
     if [ -n "$play_req" ]; then
         pq=$(printf '%s' "$play_req" | jq -r '.command[1] // ""')
         pmode=$( printf '%s' "$play_req" | jq -r '.command[2] // "append-play"')
-        loaded=$(search_archive "$pq" | head -n 5 | jq -Rsc --arg m "$pmode" 'split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", .value, (if .key == 0 then $m else "append" end)]})')
-
+        loaded=$(search_archive "$pq" | head -n 5 | jq -Rsc --arg m "$pmode" --arg w "$MPVC_AI_WORK" 'split("\n") | map(select(length > 0)) | to_entries | map({command: ["loadfile", ($w + (.value | ltrimstr("/workspace/data"))), (if .key == 0 then $m else "append" end)]})')
         norm_cmd=$(printf '%s' "$norm_cmd" | jq -c --argjson add "$loaded" '[.[] | select(.command[0] != "play_archive")] + $add')
         archive_out=$(printf '%s' "$loaded" | jq -r 'if length == 0 then "No matching files found.\n" else map("Loaded: " + .command[1]) | join("\n") + "\n" end')
     fi
@@ -245,7 +244,7 @@ ai_agent_exec() {
         return 0
     fi
 
-    safe_ipc=$(printf '%s' "$ipc_items" | jq -sce --arg archive "$MPVC_CONFIG_DIR/ytdl-archive/" '
+    safe_ipc=$(printf '%s' "$ipc_items" | jq -sce --arg archive "$MPVC_AI_WORK/" '
       def valid_cmd:
         select(type == "object" and (keys == ["command"]))
         | .command
