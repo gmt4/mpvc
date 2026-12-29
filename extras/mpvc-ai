@@ -549,7 +549,6 @@ main()
         case "$1" in
             -S|socket)  MPVC_SOCKET="${2:?missing socket}"; shift 2 ;;
             -m|model)   MPVC_AI_MODEL="${2:?missing model}"; shift 2 ;;
-            -f|file)    MPVC_AI_SKILL="${2:?missing skill file}"; MPVC_AI_CUSTOM_SKILL=1; shift 2 ;;
             -f|file)    MPVC_AI_SKILL="${2:?missing skill file}"; shift 2 ;;
             -w|work)    MPVC_AI_WORK="${2:?missing work dir}"; shift 2 ;;
             -v|verbose) MPVC_AI_VERBOSE=1; shift ;;
