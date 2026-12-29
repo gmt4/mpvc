@@ -47,7 +47,12 @@ ts()   { date +%H:%M:%S; }
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
     command -v mpv >/dev/null 2>&1 || die "mpv is required"
-    [ -r "$MPVC_AI_SKILL" ] || die "SKILL.md not found at $MPVC_AI_SKILL"
+
+    MPVC_SOCKET=$(resolve_path "$MPVC_SOCKET")
+    MPVC_AI_SKILL=$(resolve_path "$MPVC_AI_SKILL")
+    MPVC_AI_WORK=$(resolve_path "$MPVC_AI_WORK")
+
+    [ -f "$MPVC_AI_SKILL" ] && [ -r "$MPVC_AI_SKILL" ] || die "SKILL.md not found at $MPVC_AI_SKILL"
 }
 
 ensure_socket() {
@@ -67,6 +72,22 @@ search_archive() {
     done | awk '!seen[$0]++'
 }
 
+resolve_path() {
+    p=$1
+    case "$p" in
+        /*) ;;
+        *)  p="$PWD/$p" ;;
+    esac
+    # Strip trailing slashes (except root "/")
+    while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
+        p=${p%/}
+    done
+    if command -v realpath >/dev/null 2>&1; then
+        realpath -m -- "$p" 2>/dev/null || printf '%s\n' "$p"
+    else
+        printf '%s\n' "$p"
+    fi
+}
 # --- Container Agent Functions ---
 
 ai_pull() {
