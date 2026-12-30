@@ -18,7 +18,7 @@ set -euf
 equiet() { "$@" 2> /dev/null; }
 quiet()  { "$@" > /dev/null 2>&1; }
 mpvcfzf_warn() { echo "$@" >&2; }
-mpvcfzf_awk() { awk '{print $'$1'}'; }
+mpvcfzf_awk() { awk -v n="$1" '{print $n}'; }
 mpvc() { "$PROGDIR/mpvc" "$@"; } # mpvc-web?
 
 # Set defaults
@@ -135,9 +135,8 @@ mpvcfzf_invid_play()
 
 mpvcfzf_yt_query()
 {
-    cfg_arg=""; [ -f "$MPVC_YTDL_CONFIG" ] && cfg_arg="--config-location=$MPVC_YTDL_CONFIG"
     printf '%s\n' "$1"
-    "$MPVC_YTDL_BIN" $cfg_arg --flat-playlist --no-warnings --ignore-errors \
+    "$MPVC_YTDL_BIN" --config-location="$MPVC_YTDL_CONFIG" --flat-playlist --no-warnings --ignore-errors \
         --print "https://youtu.be/%(id)s %(view_count|0)s %(duration_string|0:00)s %(title)s" "$1"
 }
 
@@ -248,7 +247,7 @@ mpvcfzf_thumb_b64()
     if [ ! -s "$file" ]; then
         b64data=$(base64 -w0 "$yturl")
         b64img="data:image/png;base64,$b64data"
-        echo "$b64img" > $file
+        echo "$b64img" > "$file"
     fi
     cat "$file"
 }
@@ -398,7 +397,7 @@ mpvcfzf_fetch()
     if [ ! -x "$MPVC_YTDL_BIN" ]; then
         mpvcfzf_warn "$PROGNAME: Warning: No yt-dlp, Install to get ytdl support!"
     fi
-    "$MPVC_YTDL_BIN" --config-location=$MPVC_YTDL_CONFIG $MPVC_YTDL_OPTS "$@"
+    "$MPVC_YTDL_BIN" --config-location="$MPVC_YTDL_CONFIG" $MPVC_YTDL_OPTS "$@"
 }
 
 #
@@ -816,7 +815,7 @@ main()
         -r|explorer)            shift; mpvcfzf_local_play "$MPVC_YTDL_OUTPUT" "$@"; return ;;
         -R|Explorer)            shift; mpvcfzf_local_search "$MPVC_YTDL_OUTPUT" "$@"; return ;;
         -S|socket)              shift; export MPVC_SOCKET="${1:-}"; shift ;;
-       -SS|socklist)            shift; mpvcfzf_socklist $arg1; return ;;
+       -SS|socklist)            shift; mpvcfzf_socklist "$arg1"; return ;;
         -t|thumbnail)           shift; mpvcfzf_thumb_url "$arg1"; return ;;
            thumbnail64)         shift; mpvcfzf_thumb_b64 "$arg1"; return ;;
         -T|Thumbnail)           shift; mpvcfzf_thumb_preview "$arg1" ; return ;;
