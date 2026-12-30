@@ -30,7 +30,6 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_AI_SKILL:=${MPVC_AI_SKILL:-$XDG_DATA_HOME/mpvc/docs/SKILL.md}}"
 : "${MPVC_AI_WORK:=$MPVC_CONFIG_DIR/ytdl-archive}"
 
-: "${MPVC_AI_CTX:=4096}"
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
 : "${MPVC_AI_MODEL:=qwen2.5-coder:3b}"
@@ -48,12 +47,7 @@ ts()   { date +%H:%M:%S; }
 check_deps() {
     command -v podman >/dev/null 2>&1 || die "podman is required"
     command -v mpv >/dev/null 2>&1 || die "mpv is required"
-
-    MPVC_SOCKET=$(resolve_path "$MPVC_SOCKET")
-    MPVC_AI_SKILL=$(resolve_path "$MPVC_AI_SKILL")
-    MPVC_AI_WORK=$(resolve_path "$MPVC_AI_WORK")
-
-    [ -f "$MPVC_AI_SKILL" ] && [ -r "$MPVC_AI_SKILL" ] || die "SKILL.md not found at $MPVC_AI_SKILL"
+    [ -r "$MPVC_AI_SKILL" ] || die "SKILL.md not found at $MPVC_AI_SKILL"
 }
 
 ensure_socket() {
@@ -73,22 +67,6 @@ search_archive() {
     done | awk '!seen[$0]++'
 }
 
-resolve_path() {
-    p=$1
-    case "$p" in
-        /*) ;;
-        *)  p="$PWD/$p" ;;
-    esac
-    # Strip trailing slashes (except root "/")
-    while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do
-        p=${p%/}
-    done
-    if command -v realpath >/dev/null 2>&1; then
-        realpath -m -- "$p" 2>/dev/null || printf '%s\n' "$p"
-    else
-        printf '%s\n' "$p"
-    fi
-}
 # --- Container Agent Functions ---
 
 ai_pull() {
@@ -124,7 +102,7 @@ ai_up() {
         podman run -d --pod "$MPVC_AI_POD" --name "${MPVC_AI_POD}-ollama" \
             -e OLLAMA_MODELS=/ollama-models \
             -e OLLAMA_KEEP_ALIVE="$MPVC_AI_KEEP_ALIVE" \
-            -e OLLAMA_NUM_THREAD=$(nproc --all) \
+            -e OLLAMA_NUM_THREAD="$(nproc --all)" \
             -e OLLAMA_FLASH_ATTENTION=1 \
             -v "$MPVC_AI_VOL:/ollama-models:ro" \
             "$MPVC_AI_OLLAMA_IMG" >/dev/null
@@ -145,7 +123,6 @@ ai_up() {
     [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "[$(ts)] $PROGNAME: pod $MPVC_AI_POD ready." >&2
 
     [ "${MPVC_AI_VERBOSE:-0}" = "1" ] && echo "$PROGNAME: Offline pod '$MPVC_AI_POD' is up (network=none, socket=~${MPVC_SOCKET#"$HOME"})." >&2
-    return 0
 }
 
 ai_down() {
@@ -178,7 +155,6 @@ ai_run_agent() {
         -v "$MPVC_AI_WORK:/workspace/data:ro" \
         \
         -e MPVC_SOCKET=/tmp/mpvsocket0 \
-        -e MPVC_AI_CTX="$MPVC_AI_CTX" \
         -e MPVC_AI_WORK="$MPVC_AI_WORK" \
         -e MPVC_AI_MODEL="$MPVC_AI_MODEL" \
         -e MPVC_AI_OLLAMA_HOST="$MPVC_AI_OLLAMA_HOST" \
@@ -201,50 +177,6 @@ ai_ask() {
     ai_run_agent -i mpvc-ai _loop
 }
 
-ai_query() {
-    [ $# -gt 0 ] || die "missing prompt (see '$PROGNAME help')"
-    prompt="$*"
-    if [ -t 0 ]; then
-        ai_run_agent -i mpvc-ai _query </dev/null
-    else
-        ai_run_agent -i mpvc-ai _query
-    fi
-}
-
-ai_agent_query() {
-    [ -r /workspace/SKILL.md ] || die "SKILL.md missing inside container"
-
-    ctx=""
-    if [ ! -t 0 ]; then
-        ctx=$(head -c 24577)
-        if [ "${#ctx}" -gt 24576 ]; then
-            ctx=$(printf '%s' "$ctx" | head -c 24576)
-            warn "stdin truncated to 24KB"
-        fi
-    fi
-
-    usr_prompt="${PROMPT:-}"
-    if [ -n "$ctx" ]; then
-        usr_prompt="${usr_prompt}
-
-Context:
-${ctx}"
-    fi
-
-    sys_prompt=$(cat /workspace/SKILL.md)
-    endpoint="http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}/api/chat"
-    payload=$(jq -n \
-        --arg     model "$MPVC_AI_MODEL" \
-        --argjson ctx   "$MPVC_AI_CTX" \
-        --arg     sys   "$sys_prompt" \
-        --arg     usr   "$usr_prompt" \
-        '{model: $model, stream: true, think: false, options: {temperature: 0.2, num_ctx: $ctx}, messages: [{role: "system", content: $sys}, {role: "user", content: $usr}]}')
-
-    wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" \
-        | jq -rj --unbuffered '.message.content // empty'
-    printf '\n'
-}
-
 # --- Sandboxed Container Agent Functions ---
 
 ai_agent_chat() {
@@ -254,11 +186,10 @@ ai_agent_chat() {
     endpoint="http://${MPVC_AI_OLLAMA_HOST}:${MPVC_AI_OLLAMA_PORT}${api_path}"
 
     payload=$(jq -n \
-        --arg     model "$MPVC_AI_MODEL" \
-        --argjson ctx   "$MPVC_AI_CTX" \
-        --argjson msgs  "$messages_json" \
-        --argjson fmt   "$schema_json" \
-        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 256, num_ctx: $ctx}, messages: $msgs}')
+        --arg model "$MPVC_AI_MODEL" \
+        --argjson msgs "$messages_json" \
+        --argjson fmt "$schema_json" \
+        '{model: $model, format: $fmt, stream: false, options: {temperature: 0.1, num_predict: 256, num_ctx: 4096}, messages: $msgs}')
 
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" | jq -r '.message.content'
 }
@@ -516,21 +447,20 @@ usage()
 {
     cat << EOF
 usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>] # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
-  -h|help       : Show this help text
-  -a|ask <txt>  : Send prompt to local model
-  -q|query <txt>: Ask direct Q&A (reads optional stdin, uses -f skill if set)
-  -u|up         : Start offline pod and service
-  -d|down       : Stop pod and containers
-  -p|pull       : Build image and fetch model
-  -s|status     : Check pod and socket state
-  -k|kill       : Abort tasks and reset Ollama
-  -sh|shell     : Open sandboxed container shell
+  -h|help      : Show this help text
+  -a|ask <txt> : Send prompt to local model
+  -u|up        : Start offline pod and service
+  -d|down      : Stop pod and containers
+  -p|pull      : Build image and fetch model
+  -s|status    : Check pod and socket state
+  -k|kill      : Abort tasks and reset Ollama
+  -sh|shell    : Open sandboxed container shell
 
-  -m|model <m>  : Set Ollama model [$MPVC_AI_MODEL]
-  -S|socket <p> : Set mpv socket [$MPVC_SOCKET]
-  -f|file <p>   : Set custom SKILL.md [$MPVC_AI_SKILL]
-  -w|work <d>   : Set read-only work dir [$MPVC_AI_WORK]
-  -v|verbose    : Print raw JSON and outputs
+  -m|model <m> : Set Ollama model [$MPVC_AI_MODEL]
+  -S|socket <p>: Set mpv socket [$MPVC_SOCKET]
+  -f|file <p>  : Set custom SKILL.md [$MPVC_AI_SKILL]
+  -w|work <d>  : Set read-only work dir [$MPVC_AI_WORK]
+  -v|verbose   : Print raw JSON and outputs
 *tips: If unsure where to start, run: $PROGNAME pull && $PROGNAME ask "play lofi"
 EOF
     exit 0
@@ -539,8 +469,7 @@ EOF
 main()
 {
     case "${1:-}" in
-        _loop)  ai_agent_loop; exit 0 ;;
-        _query) ai_agent_query; exit 0 ;;
+        _loop) ai_agent_loop; exit 0 ;;
     esac
 
     [ $# -eq 0 ] && usage
@@ -555,7 +484,6 @@ main()
 
             -h|help)    usage ;;
             -a|ask)     shift; check_deps; ai_ask "$@"; exit 0 ;;
-            -q|query)   shift; check_deps; ai_query "$@"; exit 0 ;;
             -p|pull)    shift; check_deps; ai_pull; exit 0 ;;
             -u|up)      shift; check_deps; ai_up; exit 0 ;;
             -d|down)    shift; check_deps; ai_down; exit 0 ;;
