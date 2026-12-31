@@ -124,7 +124,7 @@ ai_up() {
         podman run -d --pod "$MPVC_AI_POD" --name "${MPVC_AI_POD}-ollama" \
             -e OLLAMA_MODELS=/ollama-models \
             -e OLLAMA_KEEP_ALIVE="$MPVC_AI_KEEP_ALIVE" \
-            -e OLLAMA_NUM_THREAD=$(nproc --all) \
+            -e OLLAMA_NUM_THREAD="$(nproc --all)" \
             -e OLLAMA_FLASH_ATTENTION=1 \
             -v "$MPVC_AI_VOL:/ollama-models:ro" \
             "$MPVC_AI_OLLAMA_IMG" >/dev/null
