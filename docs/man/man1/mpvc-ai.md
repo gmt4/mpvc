@@ -8,11 +8,13 @@ layout: default
 last_modified_date: 2026-12-28
 ---
 
-# NAME
+NAME
+====
 
-mpvc-ai -- Sandboxed offline Podman pod wrapper for controlling mpvc via local Ollama + SKILL.md
+mpvc-ai - Sandboxed offline Podman pod wrapper for controlling mpvc via local Ollama + SKILL.md
 
-# SYNOPSIS
+SYNOPSIS
+========
 
     usage: mpvc-ai [pull|up|down|status|shell|ask <prompt>]  # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
       -a|ask <txt> : Send prompt to local model
@@ -27,11 +29,13 @@ mpvc-ai -- Sandboxed offline Podman pod wrapper for controlling mpvc via local O
       -v|verbose   : Print raw JSON and outputs
       *tips: If unsure where to start, run: mpvc-ai pull && mpvc-ai ask "play lofi"
 
-# DESCRIPTION
+DESCRIPTION
+===========
 
 **mpvc-ai** lets you control a local `mpv` instance using natural language. It runs a local Ollama model inside an air-gapped Podman pod (`--network=none`) alongside a read-only Alpine agent container that reads `SKILL.md`, validates JSON commands against a strict `jq` allowlist, and sends safe `mpv` IPC commands over the host Unix socket via `nc`.
 
-# OPTIONS
+OPTIONS
+=======
 
 -a, ask *prompt* : Sends a natural-language request to the local model and runs the resulting safe `mpv` IPC commands (up to 4 reasoning steps).
 
@@ -55,7 +59,8 @@ mpvc-ai -- Sandboxed offline Podman pod wrapper for controlling mpvc via local O
 
 -h, help : Prints the usage summary and exits.
 
-# EXAMPLES
+EXAMPLES
+========
 
 Download the model and build the local container image:
 
@@ -69,7 +74,8 @@ Query using a custom Ollama model and socket:
 
     $ mpvc-ai -m qwen2.5-coder:7b -S /tmp/mpvsocket ask "skip to next track"
 
-# ENVIRONMENT
+ENVIRONMENT
+===========
 
 - `MPVC_CONFIG_DIR`: Base configuration directory for `mpvc`. Defaults to `$XDG_CONFIG_HOME/mpvc` (`~/.config/mpvc`).
 - `MPVC_SOCKET`: Path to the host `mpv` IPC socket mounted into the container. Defaults to `$MPVC_CONFIG_DIR/mpvsocket0`.
@@ -84,20 +90,30 @@ Query using a custom Ollama model and socket:
 - `MPVC_AI_AGENT_IMG`: Local container image tag built for the sandboxed agent. Defaults to `localhost/mpvc-agent:latest`.
 - `MPVC_AI_VERBOSE`: Set to `1` to print raw model JSON responses and command outputs to stderr. Defaults to `0`.
 
-# FILES
+FILES
+=====
 
 - `~/.config/mpvc/mpvsocket0`: Default `mpv` IPC socket mounted into the agent container at `/tmp/mpvsocket0`.
 - `~/.config/mpvc/ytdl-archive`: Local media archive directory mounted read-only into the agent container for `find_archive` and `play_archive` lookups.
 - `~/.local/share/mpvc/docs/SKILL.md`: Instruction file mounted read-only into `/workspace/SKILL.md` to guide model command selection.
 
-# SEE ALSO
+SEE ALSO
+========
 
-mpv(1), mpvc(1), mpvc-fzf(1), mpvc-tui(1), mpvc-web(1)
+[mpvc(1)](mpvc.html),
+[mpvc(5)](mpvc.conf.html),
+[mpvc-fzf(1)](mpvc-fzf.html),
+[mpvc-tui(1)](mpvc-tui.html),
+[mpvc-web(1)](mpvc-web.html),
+[mpvc-index](.),
 
-# AUTHOR
+AUTHOR
+======
 
-Manual written by gmt4. See https://github.com/gmt4/mpvc for more information.
+Manual written by gmt4. See <https://github.com/gmt4/mpvc> for more information.
 
-# REPORTING BUGS
+REPORTING BUGS
+==============
 
-Report bugs at: https://github.com
+Report bugs at: <https://github.com/gmt4/mpvc/issues>
+

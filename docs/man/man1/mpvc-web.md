@@ -11,7 +11,7 @@ last_modified_date: 2026-12-07
 NAME
 ====
 
-mpvc-web -- Web and HTTP API interface for mpvc control
+mpvc-web - Web and HTTP API interface for mpvc control
 
 SYNOPSIS
 ========
