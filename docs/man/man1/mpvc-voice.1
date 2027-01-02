@@ -1,0 +1,99 @@
+.\"
+.\" Define V font for inline verbatim, using C font in formats
+.\" that render this, and otherwise B font.
+.ie "\f[CB]x\f[]"x" \{\
+. ftr V B
+. ftr VI BI
+. ftr VB B
+. ftr VBI BI
+.\}
+.el \{\
+. ftr V CR
+. ftr VI CI
+. ftr VB CB
+. ftr VBI CBI
+.\}
+.TH "mpvc-voice" "1" "January, 2027" "" ""
+.hy
+.SH NAME
+.PP
+mpvc-voice - Portable Linux/BSD offline voice daemon for mpvc and
+mpvc-ai
+.SH SYNOPSIS
+.IP
+.nf
+\f[C]
+usage: mpvc-voice [-a] [-l <lang>] [-w <wake>] [setup|start|stop|status|test|logs]
+\f[R]
+.fi
+.SH DESCRIPTION
+.PP
+mpvc-voice runs an offline speech recognizer built on Vosk and POSIX
+shell tools to trigger mpvc playback commands and optional mpvc-ai
+queries on Linux and BSD systems.
+.SH OPTIONS
+.TP
+-a, --ai
+Forward unrecognized spoken commands to mpvc-ai ask and speak replies
+via espeak-ng or espeak.
+.TP
+-l, --lang code
+Choose the active speech model and command dictionary (en or es).
+Defaults to en.
+.TP
+-w, --wake word
+Override the trigger prefix spoken before each command.
+Defaults to music (musica for es).
+.TP
+setup
+Create the local Python virtual environment and fetch the selected Vosk
+speech model.
+.TP
+start, stop, status
+Manage the background voice listener daemon and its PID file.
+.TP
+test, logs
+Run the listener interactively in the foreground or follow daemon log
+output.
+.SH EXAMPLES
+.PP
+Download the speech model and test voice commands interactively:
+.IP
+.nf
+\f[C]
+$ mpvc-voice setup && mpvc-voice test
+\f[R]
+.fi
+.PP
+Run in Spanish with AI fallback enabled in the background:
+.IP
+.nf
+\f[C]
+$ mpvc-voice -l es -a start
+\f[R]
+.fi
+.SH ENVIRONMENT
+.IP \[bu] 2
+\f[V]MPVC_VOICE_LANG\f[R] Default speech recognition language (en or
+es).
+.IP \[bu] 2
+\f[V]MPVC_VOICE_WAKE\f[R] Default wake word prefix (music or musica).
+.IP \[bu] 2
+\f[V]MPVC_VOICE_AI\f[R] Set to 1 to enable mpvc-ai fallback by default.
+.SH FILES
+.TP
+\[ti]/.local/share/mpvc/voice/
+Stores the Python virtual environment and extracted Vosk models.
+.TP
+/tmp/mpvc-voice.pid, /tmp/mpvc-voice.log
+Default runtime PID and log files for the background daemon.
+.SH SEE ALSO
+.PP
+mpv(1), mpvc(1), mpvc-ai(1), mpvc-fzf(1), mpvc-index,
+.SH AUTHOR
+.PP
+Manual written by gmt4.
+See <https://github.com/gmt4/mpvc> for more information.
+.SH REPORTING BUGS
+.PP
+Report bugs at: <https://github.com/gmt4/mpvc/issues>
