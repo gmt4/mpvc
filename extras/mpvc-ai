@@ -269,6 +269,7 @@ cat > "$dir/index.html" << 'EOF'
     <button type="button" id="mic" hidden onclick="talk()" title="Speak a command using your microphone">Speak</button>
 </form>
 <iframe name="out" title="Command output" style="width:100%;border:1px solid #ccc;background:#f4f4f4"></iframe>
+
 <script>
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) mic.hidden = false;
@@ -276,9 +277,21 @@ function talk() {
   const r = new SR();
   r.lang = navigator.language || 'es-ES';
   mic.textContent = 'Listening...';
-  r.onresult = e => { q.value = e.results[0][0].transcript; f.requestSubmit(); };
+  r.onresult = e => {
+    q.value = e.results[0][0].transcript;
+    f.requestSubmit(f.querySelector('button[value="ask"]'));
+  };
+  r.onerror = e => {
+    mic.textContent = 'Speak';
+    alert('Speech error: ' + e.error + (e.message ? ' (' + e.message + ')' : ''));
+  };
   r.onend = () => { mic.textContent = 'Speak'; };
-  r.start();
+  try {
+    r.start();
+  } catch (err) {
+    mic.textContent = 'Speak';
+    alert('Speech start failed: ' + err.message);
+  }
 }
 </script>
 EOF
