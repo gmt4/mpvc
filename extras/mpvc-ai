@@ -272,26 +272,19 @@ cat > "$dir/index.html" << 'EOF'
 
 <script>
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec;
 if (SR) mic.hidden = false;
 function talk() {
-  const r = new SR();
-  r.lang = navigator.language || 'es-ES';
+  if (rec) return rec.stop();
+  const r = rec = new SR();
   mic.textContent = 'Listening...';
   r.onresult = e => {
     q.value = e.results[0][0].transcript;
-    f.requestSubmit(f.querySelector('button[value="ask"]'));
+    f.requestSubmit(f.querySelector('[value=ask]'));
   };
-  r.onerror = e => {
-    mic.textContent = 'Speak';
-    alert('Speech error: ' + e.error + (e.message ? ' (' + e.message + ')' : ''));
-  };
-  r.onend = () => { mic.textContent = 'Speak'; };
-  try {
-    r.start();
-  } catch (err) {
-    mic.textContent = 'Speak';
-    alert('Speech start failed: ' + err.message);
-  }
+  r.onerror = e => e.error !== 'aborted' && alert('Speech error: ' + e.error);
+  r.onend = () => { if (rec === r) rec = null, mic.textContent = 'Speak'; };
+  try { r.start(); } catch (e) { r.onend(); alert(e.message); }
 }
 </script>
 EOF
