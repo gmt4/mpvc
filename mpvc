@@ -749,7 +749,7 @@ mpvc_set_time() {
 
 mpvc_set_track() {
     track="$1"
-    isInt "$track" || [ "$track" = "$" ] || return 1
+    isInt "$track" || [ "$track" = "" ] || [ "$track" = "$" ] || return 1
     lpos=$(mpvc_get playlist-pos)
     lcount=$(mpvc_get playlist-count)
     if [ "$lcount" = "0" ]; then return; fi
