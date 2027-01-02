@@ -30,6 +30,9 @@ PROGURL="https://github.com/gmt4/mpvc"
 : "${MPVC_AI_SKILL:=${MPVC_AI_SKILL:-$XDG_DATA_HOME/mpvc/docs/SKILL.md}}"
 : "${MPVC_AI_WORK:=$MPVC_CONFIG_DIR/ytdl-archive}"
 
+: "${MPVC_AI_WEB_PORT:=8765}"
+: "${MPVC_AI_WEB_HOST:=127.0.0.1}"
+
 : "${MPVC_AI_CTX:=4096}"
 : "${MPVC_AI_POD:=mpvc-ai}"
 : "${MPVC_AI_VOL:=mpvc-ollama-models}"
@@ -198,7 +201,11 @@ ai_shell() {
 ai_ask() {
     [ $# -gt 0 ] || die "missing prompt (see '$PROGNAME help')"
     prompt="$*"
-    ai_run_agent -i mpvc-ai _loop
+    if [ -t 0 ]; then
+        ai_run_agent -i mpvc-ai _loop </dev/null
+    else
+        ai_run_agent -i mpvc-ai _loop
+    fi
 }
 
 ai_query() {
@@ -243,6 +250,45 @@ ${ctx}"
     wget -qO- --header="Content-Type: application/json" --post-data="$payload" "$endpoint" \
         | jq -rj --unbuffered '.message.content // empty'
     printf '\n'
+}
+
+ai_web() {
+    port="${1:-$MPVC_AI_WEB_PORT}"
+    bind="${2:-$MPVC_AI_WEB_HOST}"
+    dir=$(mktemp -d "${TMPDIR:-/tmp}/mpvc-web.XXXXXX")
+    trap 'rm -rf "$dir"' EXIT INT TERM
+    mkdir -p "$dir/cgi-bin"
+
+    cat > "$dir/index.html" << 'EOF'
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<form action="cgi-bin/run" method="POST" enctype="text/plain" target="out" onsubmit="out.document.body.innerText='Running...'">
+<input name="q" placeholder="Prompt..."><button name="m" value="ask">Ask</button><button name="m" value="query">Query</button>
+</form>
+<iframe name="out" style="width:100%;border:1px solid #ccc;background:#f4f4f4"></iframe>
+EOF
+
+    cat > "$dir/cgi-bin/run" << EOF
+#!/usr/bin/env sh
+printf 'Content-Type: text/html; charset=utf-8\r\n\r\n<!doctype html><body style="margin:8px;background:#f4f4f4;color:#111"><pre style="margin:0;white-space:pre-wrap">'
+head -c "\${CONTENT_LENGTH:-0}" | {
+    mode=ask; q=""
+    while IFS= read -r line; do
+        line=\$(printf '%s' "\$line" | tr -d '\r')
+        case "\$line" in m=query) mode=query ;; q=*)     q=\${line#q=} ;; esac
+    done
+    if [ -n "\$q" ]; then
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" HOME="$HOME" PATH="$PATH" "$MPVC_AI_BIN" -S "$MPVC_SOCKET" -f "$MPVC_AI_SKILL" -w "$MPVC_AI_WORK" "\$mode" "\$q" </dev/null 2>&1
+    else
+        echo "Empty prompt"
+    fi
+} | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+printf '</pre>'
+EOF
+    chmod +x "$dir/cgi-bin/run"
+
+    echo "$PROGNAME: Serving on http://$bind:$port" >&2
+    python3 -m http.server --cgi -b "$bind" -d "$dir" "$port"
+    # busybox httpd -f -p "$bind:$port" -h "$dir"
 }
 
 # --- Sandboxed Container Agent Functions ---
@@ -525,6 +571,7 @@ usage: $PROGNAME [pull|up|down|status|shell|ask <prompt>] # @version $PROGVERSIO
   -s|status     : Check pod and socket state
   -k|kill       : Abort tasks and reset Ollama
   -sh|shell     : Open sandboxed container shell
+  -ws|web <addr>: Serve HTTP $PROGNAME requests [$MPVC_AI_WEB_HOST:$MPVC_AI_WEB_PORT]
 
   -m|model <m>  : Set Ollama model [$MPVC_AI_MODEL]
   -S|socket <p> : Set mpv socket [$MPVC_SOCKET]
@@ -562,6 +609,7 @@ main()
             -k|kill)    shift; check_deps; ai_kill; exit 0 ;;
             -s|status)  shift; check_deps; ai_status; exit 0 ;;
             -sh|shell)  shift; check_deps; ai_shell; exit 0 ;;
+            -ws|web)    shift; check_deps; ai_web "${1:-}"  "${2:-}"; exit 0 ;;
             *)          usage ;;
         esac
     done
