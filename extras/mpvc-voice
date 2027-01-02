@@ -110,7 +110,7 @@ run_listener() {
 
   info "$PROGNAME Listening ($MODEL_NAME, ai=$MPVC_VOICE_AI)... Say '$MPVC_VOICE_WAKE <command>' (Ctrl+C to stop)"
   record_stream | "$VENV_DIR/bin/python" -u -c '
-import sys, json, subprocess, unicodedata, shutil
+import os, sys, json, subprocess, unicodedata, shutil
 from vosk import Model, KaldiRecognizer, SetLogLevel
 
 FAST_EN = {
@@ -156,8 +156,6 @@ FAST = {norm(k): v for k, v in {**FAST_EN, **FAST_ES}.items()}
 SetLogLevel(-1)
 wake, model_dir, lang, ai_on = sys.argv[1].lower(), sys.argv[2], sys.argv[3], sys.argv[4] == "1"
 tts = shutil.which("espeak-ng") or shutil.which("espeak")
-aplay = shutil.which("aplay")
-beep = lambda hi: aplay and subprocess.run([aplay, "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=(b"\x00\x10"*(8 if hi else 14)+b"\x00\xf0"*(8 if hi else 14))*60, stderr=subprocess.DEVNULL)
 
 wake_norm = norm(wake)
 model = Model(model_dir)
