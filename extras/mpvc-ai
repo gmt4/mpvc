@@ -259,15 +259,28 @@ ai_web() {
     trap 'rm -rf "$dir"' EXIT INT TERM
     mkdir -p "$dir/cgi-bin"
 
- cat > "$dir/index.html" << 'EOF'
+cat > "$dir/index.html" << 'EOF'
 <!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<form action="cgi-bin/run" method="POST" enctype="text/plain" target="out">
-<label for="q" title="Enter a playback command or media question">Prompt:</label>
-<input id="q" name="q" placeholder="e.g., play lofi, pause, or what is playing?" title="Type a playback control command for Ask, or a general question for Query">
-<button name="m" value="ask" title="Run the agent loop to inspect or control mpv playback and search local files">Ask</button>
-<button name="m" value="query" title="Send a single-turn question directly to the model without running mpv commands">Query</button>
+<form id="f" action="cgi-bin/run" method="POST" enctype="text/plain" target="out">
+    <label for="q" title="Enter a playback command or media question">Prompt:</label>
+    <input id="q" name="q" placeholder="e.g., play lofi, pause, or what is playing?" title="Type a playback control command for Ask, or a general question for Query">
+    <button name="m" value="ask" title="Run the agent loop to inspect or control mpv playback and search local files">Ask</button>
+    <button name="m" value="query" title="Send a single-turn question directly to the model without running mpv commands">Query</button>
+    <button type="button" id="mic" hidden onclick="talk()" title="Speak a command using your microphone">Speak</button>
 </form>
 <iframe name="out" title="Command output" style="width:100%;border:1px solid #ccc;background:#f4f4f4"></iframe>
+<script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) mic.hidden = false;
+function talk() {
+  const r = new SR();
+  r.lang = navigator.language || 'es-ES';
+  mic.textContent = 'Listening...';
+  r.onresult = e => { q.value = e.results[0][0].transcript; f.requestSubmit(); };
+  r.onend = () => { mic.textContent = 'Speak'; };
+  r.start();
+}
+</script>
 EOF
 
     cat > "$dir/cgi-bin/run" << EOF
