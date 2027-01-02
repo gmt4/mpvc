@@ -46,18 +46,18 @@ record_stream() {
         # SoX fallback
         AUDIODRIVER=pulseaudio rec -q -t raw -r 16000 -c 1 -b 16 -e signed-integer - 2>/dev/null || \
             rec -t raw -r 16000 -c 1 -b 16 -e signed-integer -
-                elif command -v aucat >/dev/null 2>&1; then
-                    # OpenBSD sndio
-                    aucat -q -f rsnd/0 -r 16000 -c 0:0 -e s16le -h raw -o -
-                elif command -v ffmpeg >/dev/null 2>&1; then
-                    # Fallback via ffmpeg (OSS on FreeBSD/NetBSD or Pulse/ALSA on Linux)
-                    case "$(uname -s)" in
-                        FreeBSD|NetBSD|DragonFly) fmt="oss"; dev="/dev/dsp" ;;
-                        *) fmt="pulse"; dev="default" ;;
-                    esac
-                    ffmpeg -loglevel quiet -f "$fmt" -i "$dev" -ar 16000 -ac 1 -f s16le -
-                else
-                    die "no supported recorder found (install 'sox', 'alsa-utils', or 'ffmpeg')"
+    elif command -v aucat >/dev/null 2>&1; then
+        # OpenBSD sndio
+        aucat -q -f rsnd/0 -r 16000 -c 0:0 -e s16le -h raw -o -
+    elif command -v ffmpeg >/dev/null 2>&1; then
+        # Fallback via ffmpeg (OSS on FreeBSD/NetBSD or Pulse/ALSA on Linux)
+        case "$(uname -s)" in
+            FreeBSD|NetBSD|DragonFly) fmt="oss"; dev="/dev/dsp" ;;
+            *) fmt="pulse"; dev="default" ;;
+        esac
+        ffmpeg -loglevel quiet -f "$fmt" -i "$dev" -ar 16000 -ac 1 -f s16le -
+    else
+        die "no supported recorder found (install 'sox', 'alsa-utils', or 'ffmpeg')"
     fi
 }
 
@@ -105,17 +105,18 @@ do_setup() {
 }
 
 run_listener() {
-    MODEL_DIR="$DATA_DIR/$MODEL_NAME"
-    [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
+  MODEL_DIR="$DATA_DIR/$MODEL_NAME"
 
-    [ "$MPVC_VOICE_AI" = "1" ] && { mpvc-ai up >/dev/null 2>&1 || true; }
+  [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
 
-    info "$PROGNAME Listening ($MODEL_NAME, ai=$MPVC_VOICE_AI)... Say '$MPVC_VOICE_WAKE <command>' (Ctrl+C to stop)"
-    record_stream | "$VENV_DIR/bin/python" -u -c '
-    import os, sys, json, subprocess, unicodedata, shutil
-    from vosk import Model, KaldiRecognizer, SetLogLevel
+  [ "$MPVC_VOICE_AI" = "1" ] && { mpvc-ai up >/dev/null 2>&1 || true; }
 
-    FAST_EN = {
+  info "$PROGNAME Listening ($MODEL_NAME, ai=$MPVC_VOICE_AI)... Say '$MPVC_VOICE_WAKE <command>' (Ctrl+C to stop)"
+  record_stream | "$VENV_DIR/bin/python" -u -c '
+import os, sys, json, subprocess, unicodedata, shutil
+from vosk import Model, KaldiRecognizer, SetLogLevel
+
+FAST_EN = {
     "play": ["mpvc", "play"],
     "pause": ["mpvc", "toggle"], "toggle": ["mpvc", "toggle"],
     "stop": ["mpvc", "stop"],
@@ -129,124 +130,123 @@ run_listener() {
 }
 
 FAST_ES = {
-"reproducir": ["mpvc", "play"], "reanudar": ["mpvc", "play"],
-"pausa": ["mpvc", "toggle"], "alternar": ["mpvc", "toggle"],
-"parar": ["mpvc", "stop"], "detener": ["mpvc", "stop"],
-"siguiente": ["mpvc", "next"], "saltar": ["mpvc", "next"],
-"anterior": ["mpvc", "prev"], "atrás": ["mpvc", "prev"],
-"silencio": ["mpvc", "mute"], "activar sonido": ["mpvc", "mute"],
-"subir volumen": ["mpvc", "vol", "+10"], "más alto": ["mpvc", "vol", "+10"],
-"bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
-"lista": ["mpvc", "-i"], "playlist": ["mpvc", "-i"],
-"estado": ["mpvc"], "sonando": ["mpvc"],
+    "reproducir": ["mpvc", "play"], "reanudar": ["mpvc", "play"],
+    "pausa": ["mpvc", "toggle"], "alternar": ["mpvc", "toggle"],
+    "parar": ["mpvc", "stop"], "detener": ["mpvc", "stop"],
+    "siguiente": ["mpvc", "next"], "saltar": ["mpvc", "next"],
+    "anterior": ["mpvc", "prev"], "atrás": ["mpvc", "prev"],
+    "silencio": ["mpvc", "mute"], "activar sonido": ["mpvc", "mute"],
+    "subir volumen": ["mpvc", "vol", "+10"], "más alto": ["mpvc", "vol", "+10"],
+    "bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
+    "lista": ["mpvc", "-i"], "playlist": ["mpvc", "-i"],
+    "estado": ["mpvc"], "sonando": ["mpvc"],
 }
 
 def chime(high):
-pcm = (b"\x00\x10"*(8 if high else 14) + b"\x00\xf0"*(8 if high else 14)) * 60
-if shutil.which("aplay"):
-    subprocess.run(["aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=pcm, stderr=subprocess.DEVNULL)
-elif shutil.which("play"):
-    subprocess.run(["play", "-qn", "synth", "0.08", "sine", "900" if high else "550", "gain", "-12"], stderr=subprocess.DEVNULL)
-elif os.path.exists("/dev/dsp"):
-    open("/dev/dsp", "wb").write(pcm)
+    pcm = (b"\x00\x10"*(8 if high else 14) + b"\x00\xf0"*(8 if high else 14)) * 60
+    if shutil.which("aplay"):
+        subprocess.run(["aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=pcm, stderr=subprocess.DEVNULL)
+    elif shutil.which("play"):
+        subprocess.run(["play", "-qn", "synth", "0.08", "sine", "900" if high else "550", "gain", "-12"], stderr=subprocess.DEVNULL)
+    elif os.path.exists("/dev/dsp"):
+        open("/dev/dsp", "wb").write(pcm)
 
-    def norm(s):
+def norm(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
 
-    FAST = {norm(k): v for k, v in {**FAST_EN, **FAST_ES}.items()}
+FAST = {norm(k): v for k, v in {**FAST_EN, **FAST_ES}.items()}
 
-    SetLogLevel(-1)
-    wake, model_dir, lang, ai_on = sys.argv[1].lower(), sys.argv[2], sys.argv[3], sys.argv[4] == "1"
-    tts = shutil.which("espeak-ng") or shutil.which("espeak")
+SetLogLevel(-1)
+wake, model_dir, lang, ai_on = sys.argv[1].lower(), sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+tts = shutil.which("espeak-ng") or shutil.which("espeak")
 
-    wake_norm = norm(wake)
-    model = Model(model_dir)
-    active_cmds = FAST_ES if lang == "es" else FAST_EN
-    grammar = json.dumps([wake] + [f"{wake} {k}" for k in active_cmds] + ["[unk]"])
-    rec = KaldiRecognizer(model, 16000) if ai_on else KaldiRecognizer(model, 16000, grammar)
+wake_norm = norm(wake)
+model = Model(model_dir)
+active_cmds = FAST_ES if lang == "es" else FAST_EN
+grammar = json.dumps([wake] + [f"{wake} {k}" for k in active_cmds] + ["[unk]"])
+rec = KaldiRecognizer(model, 16000) if ai_on else KaldiRecognizer(model, 16000, grammar)
 
-    while True:
-        data = sys.stdin.buffer.read(4000)
-        if not data:
-            print("[Error]: Audio stream closed (EOF).", file=sys.stderr, flush=True)
-            sys.exit(1)
-            if rec.AcceptWaveform(data):
-                text = json.loads(rec.Result()).get("text", "").strip()
-                if not text:
-                    continue
-                    print(f"[Heard]: {text}", flush=True)
-                    clean = norm(text)
-                    if wake_norm in clean:
-                        idx = clean.find(wake_norm) + len(wake_norm)
-                        cmd = text[idx:].strip(" ,.")
-                        if cmd:
-                            chime(True)
-                            print(f"[Trigger]: {cmd}", flush=True)
-                            c = norm(cmd)
-                            if c in FAST:
-                                print("[Fast]:", *FAST[c], flush=True)
-                                subprocess.run(FAST[c], stdin=subprocess.DEVNULL)
-                                chime(False)
-                            elif ai_on:
-                                res = subprocess.run(["mpvc-ai", "ask", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-                                chime(False)
-                                if res.stderr:
-                                    print(f"[Error]: {res.stderr.strip()}", flush=True)
-                                    reply = res.stdout.strip()
-                                    print(f"[Reply]: {reply}", flush=True)
-                                    if reply and tts:
-                                        subprocess.Popen([tts, "-v", lang, reply],
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                                    else:
-                                        chime(False)
-                                        print("[Ignored]: unknown fast command (pass -a to enable mpvc-ai)", flush=True)
-                                        ' "$MPVC_VOICE_WAKE" "$MODEL_DIR" "$MPVC_VOICE_LANG" "$MPVC_VOICE_AI"
-                                    }
+while True:
+    data = sys.stdin.buffer.read(4000)
+    if not data:
+        print("[Error]: Audio stream closed (EOF).", file=sys.stderr, flush=True)
+        sys.exit(1)
+    if rec.AcceptWaveform(data):
+        text = json.loads(rec.Result()).get("text", "").strip()
+        if not text:
+            continue
+        print(f"[Heard]: {text}", flush=True)
+        clean = norm(text)
+        if wake_norm in clean:
+            idx = clean.find(wake_norm) + len(wake_norm)
+            cmd = text[idx:].strip(" ,.")
+            if cmd:
+                chime(True)
+                print(f"[Trigger]: {cmd}", flush=True)
+                c = norm(cmd)
+                if c in FAST:
+                    print("[Fast]:", *FAST[c], flush=True)
+                    subprocess.run(FAST[c], stdin=subprocess.DEVNULL)
+                    chime(False)
+                elif ai_on:
+                    res = subprocess.run(["mpvc-ai", "ask", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                    chime(False)
+                    if res.stderr:
+                        print(f"[Error]: {res.stderr.strip()}", flush=True)
+                    reply = res.stdout.strip()
+                    print(f"[Reply]: {reply}", flush=True)
+                    if reply and tts:
+                        subprocess.Popen([tts, "-v", lang, reply],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                else:
+                    chime(False)
+                    print("[Ignored]: unknown fast command (pass -a to enable mpvc-ai)", flush=True)
+' "$MPVC_VOICE_WAKE" "$MODEL_DIR" "$MPVC_VOICE_LANG" "$MPVC_VOICE_AI"
+}
+do_loop() {
+    MODEL_DIR="$DATA_DIR/$MODEL_NAME"
+    [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
+    trap 'kill 0 2>/dev/null || true; exit 0' INT TERM
+    while true; do
+        run_listener || true
+        info "Restarting listener in 2s..."
+        sleep 2
+    done
+}
 
-                                    do_loop() {
-                                        MODEL_DIR="$DATA_DIR/$MODEL_NAME"
-                                        [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
-                                        trap 'kill 0 2>/dev/null || true; exit 0' INT TERM
-                                        while true; do
-                                            run_listener || true
-                                            info "Restarting listener in 2s..."
-                                            sleep 2
-                                        done
-                                    }
+do_start() {
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        info "Already running (PID $(cat "$PIDFILE"))."
+        return 0
+    fi
+    do_setup
+    nohup "$0" loop >"$LOGFILE" 2>&1 </dev/null &
+    echo $! > "$PIDFILE"
+    info "Started background service (PID $!, logs: $LOGFILE)."
+}
 
-                                    do_start() {
-                                        if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-                                            info "Already running (PID $(cat "$PIDFILE"))."
-                                            return 0
-                                        fi
-                                        do_setup
-                                        nohup "$0" loop >"$LOGFILE" 2>&1 </dev/null &
-                                        echo $! > "$PIDFILE"
-                                        info "Started background service (PID $!, logs: $LOGFILE)."
-                                    }
+do_stop() {
+    if [ -f "$PIDFILE" ]; then
+        pid=$(cat "$PIDFILE")
+        pkill -P "$pid" 2>/dev/null || true
+        kill "$pid" 2>/dev/null || true
+        rm -f "$PIDFILE"
+        info "Stopped background service (PID $pid)."
+    else
+        info "Not running."
+    fi
+}
 
-                                    do_stop() {
-                                        if [ -f "$PIDFILE" ]; then
-                                            pid=$(cat "$PIDFILE")
-                                            pkill -P "$pid" 2>/dev/null || true
-                                            kill "$pid" 2>/dev/null || true
-                                            rm -f "$PIDFILE"
-                                            info "Stopped background service (PID $pid)."
-                                        else
-                                            info "Not running."
-                                        fi
-                                    }
+do_status() {
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+        echo "$PROGNAME: running (PID $(cat "$PIDFILE")), log: $LOGFILE"
+    else
+        echo "$PROGNAME: stopped"
+    fi
+}
 
-                                    do_status() {
-                                        if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-                                            echo "$PROGNAME: running (PID $(cat "$PIDFILE")), log: $LOGFILE"
-                                        else
-                                            echo "$PROGNAME: stopped"
-                                        fi
-                                    }
-
-                                    usage()
-                                    {
+usage()
+{
                                         cat << EOF
 usage: $PROGNAME [-l <lang>] [-w <wake>] [setup|start|stop|status] # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
   -h|help      : Show help text
