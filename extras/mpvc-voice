@@ -144,11 +144,11 @@ FAST_ES = {
 }
 
 def chime(high):
-    pcm = (b"\x00\x10"*(8 if high else 14) + b"\x00\xf0"*(8 if high else 14)) * 60
+    pcm = (b"\x00\x02"*(8 if high else 14) + b"\x00\xfe"*(8 if high else 14)) * 60
     if shutil.which("aplay"):
         subprocess.run(["aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=pcm, stderr=subprocess.DEVNULL)
     elif shutil.which("play"):
-        subprocess.run(["play", "-qn", "synth", "0.08", "sine", "900" if high else "550", "gain", "-12"], stderr=subprocess.DEVNULL)
+        subprocess.run(["play", "-qn", "synth", "0.08", "sine", "900" if high else "550", "gain", "-22"], stderr=subprocess.DEVNULL)
     elif os.path.exists("/dev/dsp"):
         open("/dev/dsp", "wb").write(pcm)
 
