@@ -118,6 +118,11 @@ FAST_EN = {
     "quieter": ["mpvc", "vol", "-10"], "volume down": ["mpvc", "vol", "-10"],
     "playlist": ["mpvc", "-i"], "list": ["mpvc", "-i"],
     "status": ["mpvc"], "playing": ["mpvc"],
+
+    "replay": ("mpvc", "replay"),
+    "seek forward": ("mpvc", "-t", "+180"), "jump forth": ("mpvc", "-t", "+180"),
+    "seek backward": ("mpvc", "-t", "-180"), "jump back": ("mpvc", "-t", "-180"),
+
     "chapters": ["mpvc", "chapter-list"], "list chapters": ["mpvc", "chapter-list"],
     "next chapter": ["mpvc", "chapter-next"],
     "previous chapter": ["mpvc", "chapter-prev"], "last chapter": ["mpvc", "chapter-prev"],
@@ -139,6 +144,11 @@ FAST_ES = {
     "bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
     "lista": ["mpvc", "-i"], "playlist": ["mpvc", "-i"],
     "estado": ["mpvc"], "sonando": ["mpvc"],
+
+    "reiniciar": ("mpvc", "replay"), "repetir cancion": ("mpvc", "replay"),
+    "adelantar": ("mpvc", "-t", "+180"), "saltar adelante": ("mpvc", "-t", "+180"),
+    "retroceder": ("mpvc", "-t", "-180"), "saltar atras": ("mpvc", "-t", "-180"),
+
     "capitulos": ["mpvc", "chapter-list"], "lista de capitulos": ["mpvc", "chapter-list"],
     "siguiente capitulo": ["mpvc", "chapter-next"],
     "capitulo anterior": ["mpvc", "chapter-prev"],
