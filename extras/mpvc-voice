@@ -1,0 +1,264 @@
+#!/usr/bin/env sh
+#
+# @file mpvc-voice
+# @description Portable Linux/BSD offline voice daemon for mpvc-ai
+# @author gmt4 (c) Copyright 2026 GPLv2+
+# @url https://github.com/gmt4/mpvc
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+
+set -euf
+
+PROGNAME=${0##*/}
+PROGVERSION="v2.0"
+PROGAUTHOR="gmt4"
+PROGURL="https://github.com/gmt4/mpvc"
+
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/mpvc/voice"
+VENV_DIR="$DATA_DIR/venv"
+PIDFILE="${TMPDIR:-/tmp}/mpvc-voice.pid"
+LOGFILE="${TMPDIR:-/tmp}/mpvc-voice.log"
+
+DEFAULT_WAKE="music"
+USER_WAKE="${MPVC_VOICE_WAKE:-}"
+
+MPVC_VOICE_AI="${MPVC_VOICE_AI:-0}"
+MPVC_VOICE_LANG="${MPVC_VOICE_LANG:-en}"
+MODEL_NAME="vosk-model-small-en-us-0.15"
+
+if [ "$MPVC_VOICE_LANG" = "es" ]; then
+  MODEL_NAME="vosk-model-small-es-0.42"
+  DEFAULT_WAKE="musica"
+fi
+
+MPVC_VOICE_WAKE="${USER_WAKE:-$DEFAULT_WAKE}"
+
+MODEL_DIR="$DATA_DIR/$MODEL_NAME"
+MODEL_URL="https://alphacephei.com/vosk/models/${MODEL_NAME}.zip"
+
+die() { echo "$PROGNAME: $*" >&2; exit 1; }
+info() { echo "$PROGNAME: $*" >&2; }
+
+# Pick a cross-platform 16kHz mono s16le raw audio recorder
+record_stream() {
+  if command -v arecord >/dev/null 2>&1; then
+    # Linux ALSA (uses 'default' PCM which handles resampling/PipeWire/Pulse)
+    arecord -D default -t raw -f S16_LE -r 16000 -c 1
+  elif command -v rec >/dev/null 2>&1; then
+    # SoX fallback
+    AUDIODRIVER=pulseaudio rec -q -t raw -r 16000 -c 1 -b 16 -e signed-integer - 2>/dev/null || \
+    rec -t raw -r 16000 -c 1 -b 16 -e signed-integer -
+  elif command -v aucat >/dev/null 2>&1; then
+    # OpenBSD sndio
+    aucat -q -f rsnd/0 -r 16000 -c 0:0 -e s16le -h raw -o -
+  elif command -v ffmpeg >/dev/null 2>&1; then
+    # Fallback via ffmpeg (OSS on FreeBSD/NetBSD or Pulse/ALSA on Linux)
+    case "$(uname -s)" in
+      FreeBSD|NetBSD|DragonFly) fmt="oss"; dev="/dev/dsp" ;;
+      *) fmt="pulse"; dev="default" ;;
+    esac
+    ffmpeg -loglevel quiet -f "$fmt" -i "$dev" -ar 16000 -ac 1 -f s16le -
+  else
+    die "no supported recorder found (install 'sox', 'alsa-utils', or 'ffmpeg')"
+  fi
+}
+
+check_deps() {
+  command -v python3 >/dev/null 2>&1 || die "python3 is required"
+  command -v mpvc-ai >/dev/null 2>&1 || die "mpvc-ai is required in PATH"
+  command -v unzip >/dev/null 2>&1 || die "unzip is required"
+}
+
+do_setup() {
+  check_deps
+  mkdir -p "$DATA_DIR"
+
+  if [ ! -x "$VENV_DIR/bin/python" ]; then
+    info "Creating Python venv in $VENV_DIR..."
+    python3 -m venv "$VENV_DIR"
+    "$VENV_DIR/bin/pip" install --quiet --upgrade pip vosk
+  fi
+
+  if [ ! -d "$MODEL_DIR" ]; then
+    info "Downloading Vosk model ($MODEL_NAME)..."
+    zip_tmp="$DATA_DIR/${MODEL_NAME}.zip"
+    if command -v curl >/dev/null 2>&1; then
+      curl -4 -fsSL --connect-timeout 15 --retry 3 "$MODEL_URL" -o "$zip_tmp"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -q "$MODEL_URL" -O "$zip_tmp"
+    elif command -v fetch >/dev/null 2>&1; then
+      # FreeBSD native fetch
+      fetch -q -o "$zip_tmp" "$MODEL_URL"
+    else
+      die "curl, wget, or fetch is required"
+    fi
+    unzip -q "$zip_tmp" -d "$DATA_DIR"
+    rm -f "$zip_tmp"
+  fi
+  info "Setup complete (OS=$(uname -s), lang=$MPVC_VOICE_LANG, wake='$MPVC_VOICE_WAKE')."
+}
+
+run_listener() {
+  [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
+
+  [ "$MPVC_VOICE_AI" = "1" ] && { mpvc-ai up >/dev/null 2>&1 || true; }
+
+  info "$PROGNAME Listening ($MODEL_NAME, ai=$MPVC_VOICE_AI)... Say '$MPVC_VOICE_WAKE <command>' (Ctrl+C to stop)"
+  record_stream | "$VENV_DIR/bin/python" -u -c '
+import sys, json, subprocess, unicodedata, shutil
+from vosk import Model, KaldiRecognizer, SetLogLevel
+
+FAST_EN = {
+    "play": ["mpvc", "-p"], "pause": ["mpvc", "-p"], "toggle": ["mpvc", "-p"],
+    "stop": ["mpvc", "-s"],
+    "next": ["mpvc", "-f"], "skip": ["mpvc", "-f"],
+    "previous": ["mpvc", "-r"], "back": ["mpvc", "-r"],
+    "mute": ["mpvc", "-m"],
+    "louder": ["mpvc", "-v", "+10"], "volume up": ["mpvc", "-v", "+10"],
+    "quieter": ["mpvc", "-v", "-10"], "volume down": ["mpvc", "-v", "-10"],
+}
+
+FAST_ES = {
+    "pausa": ["mpvc", "-p"], "reproducir": ["mpvc", "-p"], "reanudar": ["mpvc", "-p"], "alternar": ["mpvc", "-p"],
+    "parar": ["mpvc", "-s"], "detener": ["mpvc", "-s"],
+    "siguiente": ["mpvc", "-f"], "saltar": ["mpvc", "-f"],
+    "anterior": ["mpvc", "-r"], "atrás": ["mpvc", "-r"],
+    "silencio": ["mpvc", "-m"], "activar sonido": ["mpvc", "-m"],
+    "subir volumen": ["mpvc", "-v", "+10"], "más alto": ["mpvc", "-v", "+10"],
+    "bajar volumen": ["mpvc", "-v", "-10"], "más bajo": ["mpvc", "-v", "-10"],
+}
+
+def norm(s):
+    return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
+
+FAST = {norm(k): v for k, v in {**FAST_EN, **FAST_ES}.items()}
+
+SetLogLevel(-1)
+wake, model_dir, lang, ai_on = sys.argv[1].lower(), sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+tts = shutil.which("espeak-ng") or shutil.which("espeak")
+aplay = shutil.which("aplay")
+beep = lambda hi: aplay and subprocess.run([aplay, "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=(b"\x00\x10"*(8 if hi else 14)+b"\x00\xf0"*(8 if hi else 14))*60, stderr=subprocess.DEVNULL)
+
+wake_norm = norm(wake)
+model = Model(model_dir)
+active_cmds = FAST_ES if lang == "es" else FAST_EN
+grammar = json.dumps([wake] + [f"{wake} {k}" for k in active_cmds] + ["[unk]"])
+rec = KaldiRecognizer(model, 16000) if ai_on else KaldiRecognizer(model, 16000, grammar)
+
+while True:
+    data = sys.stdin.buffer.read(4000)
+    if not data:
+        print("[Error]: Audio stream closed (EOF).", file=sys.stderr, flush=True)
+        sys.exit(1)
+    if rec.AcceptWaveform(data):
+        text = json.loads(rec.Result()).get("text", "").strip()
+        if not text:
+            continue
+        print(f"[Heard]: {text}", flush=True)
+        clean = norm(text)
+        if wake_norm in clean:
+            idx = clean.find(wake_norm) + len(wake_norm)
+            cmd = text[idx:].strip(" ,.")
+            if cmd:
+                beep(True)
+                print(f"[Trigger]: {cmd}", flush=True)
+                c = norm(cmd)
+                if c in FAST:
+                    subprocess.run(FAST[c], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    beep(False)
+                    print("[Fast]:", *FAST[c], flush=True)
+                elif ai_on:
+                    res = subprocess.run(["mpvc-ai", "ask", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                    beep(False)
+                    if res.stderr:
+                        print(f"[Error]: {res.stderr.strip()}", flush=True)
+                    reply = res.stdout.strip()
+                    print(f"[Reply]: {reply}", flush=True)
+                    if reply and tts:
+                        subprocess.Popen([tts, "-v", lang, reply],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                else:
+                    beep(False)
+                    print("[Ignored]: unknown fast command (pass -a to enable mpvc-ai)", flush=True)
+' "$MPVC_VOICE_WAKE" "$MODEL_DIR" "$MPVC_VOICE_LANG" "$MPVC_VOICE_AI"
+}
+
+do_loop() {
+  [ -d "$MODEL_DIR" ] && [ -x "$VENV_DIR/bin/python" ] || do_setup
+  trap 'kill 0 2>/dev/null || true; exit 0' INT TERM
+  while true; do
+    run_listener || true
+    info "Restarting listener in 2s..."
+    sleep 2
+  done
+}
+
+do_start() {
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    info "Already running (PID $(cat "$PIDFILE"))."
+    return 0
+  fi
+  do_setup
+  nohup "$0" loop >"$LOGFILE" 2>&1 </dev/null &
+  echo $! > "$PIDFILE"
+  info "Started background service (PID $!, logs: $LOGFILE)."
+}
+
+do_stop() {
+  if [ -f "$PIDFILE" ]; then
+    pid=$(cat "$PIDFILE")
+    kill "$pid" 2>/dev/null || true
+    rm -f "$PIDFILE"
+    info "Stopped background service (PID $pid)."
+  else
+    info "Not running."
+  fi
+}
+
+do_status() {
+  if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "$PROGNAME: running (PID $(cat "$PIDFILE")), log: $LOGFILE"
+  else
+    echo "$PROGNAME: stopped"
+  fi
+}
+
+usage()
+{
+  cat << EOF
+usage: $PROGNAME [-l <lang>] [-w <wake>] [setup|start|stop|status] # @version $PROGVERSION (c) $PROGAUTHOR $PROGURL
+  -h|help      : Show help text
+  -l|lang <c>  : Set voice language (es/en) [$MPVC_VOICE_LANG]
+  -w|wake <w>  : Set wake word [$MPVC_VOICE_WAKE]
+  -s|setup     : Install venv and speech model
+  -u|start     : Start background voice daemon
+  -u|stop      : Stop background voice daemon
+*tips: Run: $PROGNAME setup && $PROGNAME start
+EOF
+  exit 0
+}
+
+main()
+{
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -a|--ai)   export MPVC_VOICE_AI=1; shift ;;
+            -l|--lang) export MPVC_VOICE_LANG="${2:?missing lang}"; shift 2 ;;
+            -w|--wake) export MPVC_VOICE_WAKE="${2:?missing wake}"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+
+    case "${1:-}" in
+      setup)  do_setup ;;
+      test)   run_listener ;;
+      loop)   do_loop ;;
+      start)  do_start ;;
+      stop)   do_stop ;;
+      status) do_status ;;
+      logs)   tail -f "$LOGFILE" ;;
+      *)      usage; exit ;;
+    esac
+}
+
+main "$@"
