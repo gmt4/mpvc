@@ -166,9 +166,9 @@ while True:
                 print(f"[Trigger]: {cmd}", flush=True)
                 c = norm(cmd)
                 if c in FAST:
-                    subprocess.run(FAST[c], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    beep(False)
                     print("[Fast]:", *FAST[c], flush=True)
+                    subprocess.run(FAST[c], stdin=subprocess.DEVNULL)
+                    beep(False)
                 elif ai_on:
                     res = subprocess.run(["mpvc-ai", "ask", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
                     beep(False)
