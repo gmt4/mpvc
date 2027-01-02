@@ -109,23 +109,25 @@ import sys, json, subprocess, unicodedata, shutil
 from vosk import Model, KaldiRecognizer, SetLogLevel
 
 FAST_EN = {
-    "play": ["mpvc", "-p"], "pause": ["mpvc", "-p"], "toggle": ["mpvc", "-p"],
-    "stop": ["mpvc", "-s"],
-    "next": ["mpvc", "-f"], "skip": ["mpvc", "-f"],
-    "previous": ["mpvc", "-r"], "back": ["mpvc", "-r"],
-    "mute": ["mpvc", "-m"],
-    "louder": ["mpvc", "-v", "+10"], "volume up": ["mpvc", "-v", "+10"],
-    "quieter": ["mpvc", "-v", "-10"], "volume down": ["mpvc", "-v", "-10"],
+    "play": ["mpvc", "play"],
+    "pause": ["mpvc", "toggle"], "toggle": ["mpvc", "toggle"],
+    "stop": ["mpvc", "stop"],
+    "next": ["mpvc", "next"], "skip": ["mpvc", "next"],
+    "previous": ["mpvc", "prev"], "back": ["mpvc", "prev"],
+    "mute": ["mpvc", "mute"],
+    "louder": ["mpvc", "vol", "+10"], "volume up": ["mpvc", "vol", "+10"],
+    "quieter": ["mpvc", "vol", "-10"], "volume down": ["mpvc", "vol", "-10"],
 }
 
 FAST_ES = {
-    "pausa": ["mpvc", "-p"], "reproducir": ["mpvc", "-p"], "reanudar": ["mpvc", "-p"], "alternar": ["mpvc", "-p"],
-    "parar": ["mpvc", "-s"], "detener": ["mpvc", "-s"],
-    "siguiente": ["mpvc", "-f"], "saltar": ["mpvc", "-f"],
-    "anterior": ["mpvc", "-r"], "atrás": ["mpvc", "-r"],
-    "silencio": ["mpvc", "-m"], "activar sonido": ["mpvc", "-m"],
-    "subir volumen": ["mpvc", "-v", "+10"], "más alto": ["mpvc", "-v", "+10"],
-    "bajar volumen": ["mpvc", "-v", "-10"], "más bajo": ["mpvc", "-v", "-10"],
+    "reproducir": ["mpvc", "play"], "reanudar": ["mpvc", "play"],
+    "pausa": ["mpvc", "toggle"], "alternar": ["mpvc", "toggle"],
+    "parar": ["mpvc", "stop"], "detener": ["mpvc", "stop"],
+    "siguiente": ["mpvc", "next"], "saltar": ["mpvc", "next"],
+    "anterior": ["mpvc", "prev"], "atrás": ["mpvc", "prev"],
+    "silencio": ["mpvc", "mute"], "activar sonido": ["mpvc", "mute"],
+    "subir volumen": ["mpvc", "vol", "+10"], "más alto": ["mpvc", "vol", "+10"],
+    "bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
 }
 
 def norm(s):
