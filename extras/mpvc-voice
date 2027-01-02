@@ -39,23 +39,12 @@ info() { echo "$PROGNAME: $*" >&2; }
 
 # Pick a cross-platform 16kHz mono s16le raw audio recorder
 record_stream() {
-    if command -v arecord >/dev/null 2>&1; then
-        # Linux ALSA (uses 'default' PCM which handles resampling/PipeWire/Pulse)
-        arecord -D default -t raw -f S16_LE -r 16000 -c 1
+    if [ "$(uname -s)" = "FreeBSD" ] && command -v rec >/dev/null 2>&1; then
+        rec -t raw -r 16000 -c 1 -b 16 -e signed-integer -
+    elif command -v arecord >/dev/null 2>&1; then
+        arecord -D default --buffer-time=500000 -t raw -f S16_LE -r 16000 -c 1
     elif command -v rec >/dev/null 2>&1; then
-        # SoX fallback
-        AUDIODRIVER=pulseaudio rec -q -t raw -r 16000 -c 1 -b 16 -e signed-integer - 2>/dev/null || \
-            rec -t raw -r 16000 -c 1 -b 16 -e signed-integer -
-    elif command -v aucat >/dev/null 2>&1; then
-        # OpenBSD sndio
-        aucat -q -f rsnd/0 -r 16000 -c 0:0 -e s16le -h raw -o -
-    elif command -v ffmpeg >/dev/null 2>&1; then
-        # Fallback via ffmpeg (OSS on FreeBSD/NetBSD or Pulse/ALSA on Linux)
-        case "$(uname -s)" in
-            FreeBSD|NetBSD|DragonFly) fmt="oss"; dev="/dev/dsp" ;;
-            *) fmt="pulse"; dev="default" ;;
-        esac
-        ffmpeg -loglevel quiet -f "$fmt" -i "$dev" -ar 16000 -ac 1 -f s16le -
+        rec -t raw -r 16000 -c 1 -b 16 -e signed-integer -
     else
         die "no supported recorder found (install 'sox', 'alsa-utils', or 'ffmpeg')"
     fi
@@ -131,6 +120,8 @@ FAST_EN = {
     "next chapter": ["mpvc", "chapter-next"],
     "previous chapter": ["mpvc", "chapter-prev"], "last chapter": ["mpvc", "chapter-prev"],
     "replay chapter": ["mpvc", "chapter-replay"], "loop chapter": ["mpvc", "chapter-loop"],
+
+    "again": None, "repeat": None,
 }
 
 FAST_ES = {
@@ -148,6 +139,8 @@ FAST_ES = {
     "siguiente capitulo": ["mpvc", "chapter-next"],
     "capitulo anterior": ["mpvc", "chapter-prev"],
     "repetir capitulo": ["mpvc", "chapter-replay"], "bucle capitulo": ["mpvc", "chapter-loop"],
+
+    "otra vez": None, "repetir": None,
 }
 
 def chime(high):
