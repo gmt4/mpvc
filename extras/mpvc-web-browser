@@ -10,13 +10,13 @@
 # REMEMBER This is a hack, DISCLAIMER * Use at Your Own Risk *
 # Use as a CGI or standalone with: socat tcp-listen:8888,reuseaddr,fork exec:mpvc-web-browser'
 
+set -euf
+
 PROGNAME=${0##*/}
 PROGDIR=${0%/*}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
-
-set -euf
 
 html_body_open()
 {
