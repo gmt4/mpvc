@@ -7,13 +7,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
+set -uf # -euf # TBD
+
 PROGNAME=${0##*/}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
 SITEURL="https://gmt4.github.io/mpvc"
-
-set -uf # -euf # TBD
 
 equiet() { "$@" 2> /dev/null; }
 oquiet() { "$@" 1> /dev/null; }
