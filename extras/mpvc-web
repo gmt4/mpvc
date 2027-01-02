@@ -13,6 +13,8 @@
 # like, controlling a remotely running mpv, accessing from a client without a CLI,
 # like when on a laptop, tablet, or phone.
 
+set -euf
+
 PROGNAME=${0##*/}
 PROGDIR=${0%/*}
 PROGVERSION="v2.0"
@@ -20,8 +22,6 @@ PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
 SITEURL="https://gmt4.github.io/mpvc"
 #PROGINFO="A hack to remotely control mpvc from web # DISCLAIMER * Use at Your Own Risk *"
-
-set -euf
 
 warn() { echo "$@" >&2; }
 die() { e=$1; shift; warn "$@"; exit "$e"; }
