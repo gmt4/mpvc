@@ -7,12 +7,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
+set -euf
+
 PROGNAME=${0##*/}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
-
-set -euf
 
 # Set defaults
 mpvc_defaults()
