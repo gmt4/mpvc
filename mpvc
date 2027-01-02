@@ -756,8 +756,8 @@ mpvc_set_track() {
     if [ "$lpos" = "null" ]; then lpos=0; fi
     if [ "$track" = "$" ]; then track="$(( lcount - 1 ))"; fi
     case "$2" in
-        absolute) newpos=$(( track % lcount )) ;;
-        relative) newpos=$(( (lpos + track) % lcount )) ;;
+        absolute) newpos=$(( ((track % lcount) + lcount) % lcount )) ;;
+        relative) newpos=$(( (((lpos + track) % lcount) + lcount) % lcount )) ;;
     esac
     mpvc_set "playlist-pos" "$newpos"
 }
