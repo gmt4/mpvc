@@ -117,6 +117,8 @@ FAST_EN = {
     "mute": ["mpvc", "mute"],
     "louder": ["mpvc", "vol", "+10"], "volume up": ["mpvc", "vol", "+10"],
     "quieter": ["mpvc", "vol", "-10"], "volume down": ["mpvc", "vol", "-10"],
+    "playlist": ["mpvc", "-i"], "list": ["mpvc", "-i"],
+    "status": ["mpvc"], "playing": ["mpvc"],
 }
 
 FAST_ES = {
@@ -128,6 +130,8 @@ FAST_ES = {
     "silencio": ["mpvc", "mute"], "activar sonido": ["mpvc", "mute"],
     "subir volumen": ["mpvc", "vol", "+10"], "más alto": ["mpvc", "vol", "+10"],
     "bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
+    "lista": ["mpvc", "-i"], "playlist": ["mpvc", "-i"],
+    "estado": ["mpvc"], "sonando": ["mpvc"],
 }
 
 def norm(s):
