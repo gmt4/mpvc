@@ -252,9 +252,12 @@ usage: $PROGNAME [-l <lang>] [-w <wake>] [setup|start|stop|status] # @version $P
   -h|help      : Show help text
   -l|lang <c>  : Set voice language (es/en) [$MPVC_VOICE_LANG]
   -w|wake <w>  : Set wake word [$MPVC_VOICE_WAKE]
+  -a|ai        : Enable AI fallback via mpvc-ai
   -s|setup     : Install venv and speech model
   -u|start     : Start background voice daemon
   -u|stop      : Stop background voice daemon
+  -t|test      : Run listener in foreground (Ctrl+C to stop)
+  -g|logs      : Follow background daemon logs
 *tips: Run: $PROGNAME setup && $PROGNAME start
 EOF
 exit 0
