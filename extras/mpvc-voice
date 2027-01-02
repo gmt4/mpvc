@@ -127,6 +127,10 @@ FAST_EN = {
     "quieter": ["mpvc", "vol", "-10"], "volume down": ["mpvc", "vol", "-10"],
     "playlist": ["mpvc", "-i"], "list": ["mpvc", "-i"],
     "status": ["mpvc"], "playing": ["mpvc"],
+    "chapters": ["mpvc", "chapter-list"], "list chapters": ["mpvc", "chapter-list"],
+    "next chapter": ["mpvc", "chapter-next"],
+    "previous chapter": ["mpvc", "chapter-prev"], "last chapter": ["mpvc", "chapter-prev"],
+    "replay chapter": ["mpvc", "chapter-replay"], "loop chapter": ["mpvc", "chapter-loop"],
 }
 
 FAST_ES = {
@@ -140,6 +144,10 @@ FAST_ES = {
     "bajar volumen": ["mpvc", "vol", "-10"], "más bajo": ["mpvc", "vol", "-10"],
     "lista": ["mpvc", "-i"], "playlist": ["mpvc", "-i"],
     "estado": ["mpvc"], "sonando": ["mpvc"],
+    "capitulos": ["mpvc", "chapter-list"], "lista de capitulos": ["mpvc", "chapter-list"],
+    "siguiente capitulo": ["mpvc", "chapter-next"],
+    "capitulo anterior": ["mpvc", "chapter-prev"],
+    "repetir capitulo": ["mpvc", "chapter-replay"], "bucle capitulo": ["mpvc", "chapter-loop"],
 }
 
 def chime(high):
