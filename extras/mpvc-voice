@@ -65,8 +65,12 @@ record_stream() {
 
 check_deps() {
   command -v python3 >/dev/null 2>&1 || die "python3 is required"
-  command -v mpvc-ai >/dev/null 2>&1 || die "mpvc-ai is required in PATH"
   command -v unzip >/dev/null 2>&1 || die "unzip is required"
+  command -v mpvc >/dev/null 2>&1 || die "mpvc is required in PATH"
+
+  if [ "$MPVC_VOICE_AI" = "1" ]; then
+    command -v mpvc-ai >/dev/null 2>&1 || die "mpvc-ai is required in PATH when -a is set"
+  fi
 }
 
 do_setup() {
@@ -75,8 +79,9 @@ do_setup() {
 
   if [ ! -x "$VENV_DIR/bin/python" ]; then
     info "Creating Python venv in $VENV_DIR..."
-    python3 -m venv "$VENV_DIR"
-    "$VENV_DIR/bin/pip" install --quiet --upgrade pip vosk
+    python3 -m venv --system-site-packages "$VENV_DIR"
+    "$VENV_DIR/bin/python" -c "import vosk" 2>/dev/null || \
+      "$VENV_DIR/bin/pip" install --quiet --upgrade pip vosk
   fi
 
   if [ ! -d "$MODEL_DIR" ]; then
@@ -134,6 +139,15 @@ FAST_ES = {
     "estado": ["mpvc"], "sonando": ["mpvc"],
 }
 
+def chime(high):
+    pcm = (b"\x00\x10"*(8 if high else 14) + b"\x00\xf0"*(8 if high else 14)) * 60
+    if shutil.which("aplay"):
+        subprocess.run(["aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"], input=pcm, stderr=subprocess.DEVNULL)
+    elif shutil.which("play"):
+        subprocess.run(["play", "-qn", "synth", "0.08", "sine", "900" if high else "550", "gain", "-12"], stderr=subprocess.DEVNULL)
+    elif os.path.exists("/dev/dsp"):
+        open("/dev/dsp", "wb").write(pcm)
+
 def norm(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
 
@@ -166,16 +180,16 @@ while True:
             idx = clean.find(wake_norm) + len(wake_norm)
             cmd = text[idx:].strip(" ,.")
             if cmd:
-                beep(True)
+                chime(True)
                 print(f"[Trigger]: {cmd}", flush=True)
                 c = norm(cmd)
                 if c in FAST:
                     print("[Fast]:", *FAST[c], flush=True)
                     subprocess.run(FAST[c], stdin=subprocess.DEVNULL)
-                    beep(False)
+                    chime(False)
                 elif ai_on:
                     res = subprocess.run(["mpvc-ai", "ask", cmd], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-                    beep(False)
+                    chime(False)
                     if res.stderr:
                         print(f"[Error]: {res.stderr.strip()}", flush=True)
                     reply = res.stdout.strip()
@@ -184,7 +198,7 @@ while True:
                         subprocess.Popen([tts, "-v", lang, reply],
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 else:
-                    beep(False)
+                    chime(False)
                     print("[Ignored]: unknown fast command (pass -a to enable mpvc-ai)", flush=True)
 ' "$MPVC_VOICE_WAKE" "$MODEL_DIR" "$MPVC_VOICE_LANG" "$MPVC_VOICE_AI"
 }
@@ -213,6 +227,7 @@ do_start() {
 do_stop() {
   if [ -f "$PIDFILE" ]; then
     pid=$(cat "$PIDFILE")
+    pkill -P "$pid" 2>/dev/null || true
     kill "$pid" 2>/dev/null || true
     rm -f "$PIDFILE"
     info "Stopped background service (PID $pid)."
