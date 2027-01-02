@@ -24,6 +24,7 @@ Section 1 - User Commands (man1)
 *   [mpvc-equalizer(1)](mpvc-equalizer.html) - Manage and adjust audio filter equalizer settings for mpvc
 *   [mpvc-autopilot(1)](mpvc-autopilot.html) - Autopilot mode with auto start/stop, and random playlist playback daemon
 *   [mpvc-ai(1)](mpvc-ai.html) - Sandboxed offline Podman wrapper for controlling mpv via a local LLM.
+*   [mpvc-voice(1)](mpvc-voice.html) - Portable Linux/BSD offline voice daemon for mpvc and mpvc-ai.
 
 Section 5 - File Formats & Configurations (man5)
 ------------------------------------------------
