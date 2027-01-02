@@ -16,18 +16,24 @@ mpvc-ai - Sandboxed offline Podman pod wrapper for controlling mpvc via local Ol
 SYNOPSIS
 ========
 
-    usage: mpvc-ai [pull|up|down|status|shell|ask <prompt>]  # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
-      -a|ask <txt> : Send prompt to local model
-      -d|down      : Stop pod and containers
-      -h|help      : Show this help text
-      -m|model <m> : Set Ollama model [qwen2.5-coder:3b]
-      -p|pull      : Build image and fetch model
-      -s|status    : Check pod and socket state
-      -S|socket <p>: Set mpv socket [~/.config/mpvc/mpvsocket0]
-      -sh|shell    : Open sandboxed container shell
-      -u|up        : Start offline pod and service
-      -v|verbose   : Print raw JSON and outputs
-      *tips: If unsure where to start, run: mpvc-ai pull && mpvc-ai ask "play lofi"
+    usage: mpvc-ai [pull|up|down|status|shell|ask <prompt>] # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
+      -h|help       : Show this help text
+      -a|ask <txt>  : Send prompt to local model
+      -q|query <txt>: Ask direct Q&A (reads optional stdin, uses -f skill if set)
+      -u|up         : Start offline pod and service
+      -d|down       : Stop pod and containers
+      -p|pull       : Build image and fetch model
+      -s|status     : Check pod and socket state
+      -k|kill       : Abort tasks and reset Ollama
+      -sh|shell     : Open sandboxed container shell
+      -ws|web <addr>: Serve HTTP mpvc-ai requests [127.0.0.1:8765]
+    
+      -m|model <m>  : Set Ollama model [qwen2.5-coder:3b]
+      -S|socket <p> : Set mpv socket [/home/user/.config/mpvc/mpvsocket0]
+      -f|file <p>   : Set custom SKILL.md [/home/user/.local/share/mpvc/docs/SKILL.md]
+      -w|work <d>   : Set read-only work dir [/home/user/.config/mpvc/ytdl-archive]
+      -v|verbose    : Print raw JSON and outputs
+    *tips: If unsure where to start, run: mpvc-ai pull && mpvc-ai ask "play lofi"
 
 DESCRIPTION
 ===========

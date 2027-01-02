@@ -156,18 +156,24 @@
 <h1 id="synopsis">
     <a href="#synopsis" class="anchor-heading" aria-labelledby="synopsis"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> SYNOPSIS
 </h1>
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>usage: mpvc-ai [pull|up|down|status|shell|ask &lt;prompt&gt;]  # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
-  -a|ask &lt;txt&gt; : Send prompt to local model
-  -d|down      : Stop pod and containers
-  -h|help      : Show this help text
-  -m|model &lt;m&gt; : Set Ollama model [qwen2.5-coder:3b]
-  -p|pull      : Build image and fetch model
-  -s|status    : Check pod and socket state
-  -S|socket &lt;p&gt;: Set mpv socket [~/.config/mpvc/mpvsocket0]
-  -sh|shell    : Open sandboxed container shell
-  -u|up        : Start offline pod and service
-  -v|verbose   : Print raw JSON and outputs
-  *tips: If unsure where to start, run: mpvc-ai pull &amp;&amp; mpvc-ai ask "play lofi"
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>usage: mpvc-ai [pull|up|down|status|shell|ask &lt;prompt&gt;] # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
+  -h|help       : Show this help text
+  -a|ask &lt;txt&gt;  : Send prompt to local model
+  -q|query &lt;txt&gt;: Ask direct Q&amp;A (reads optional stdin, uses -f skill if set)
+  -u|up         : Start offline pod and service
+  -d|down       : Stop pod and containers
+  -p|pull       : Build image and fetch model
+  -s|status     : Check pod and socket state
+  -k|kill       : Abort tasks and reset Ollama
+  -sh|shell     : Open sandboxed container shell
+  -ws|web &lt;addr&gt;: Serve HTTP mpvc-ai requests [127.0.0.1:8765]
+
+  -m|model &lt;m&gt;  : Set Ollama model [qwen2.5-coder:3b]
+  -S|socket &lt;p&gt; : Set mpv socket [/home/user/.config/mpvc/mpvsocket0]
+  -f|file &lt;p&gt;   : Set custom SKILL.md [/home/user/.local/share/mpvc/docs/SKILL.md]
+  -w|work &lt;d&gt;   : Set read-only work dir [/home/user/.config/mpvc/ytdl-archive]
+  -v|verbose    : Print raw JSON and outputs
+*tips: If unsure where to start, run: mpvc-ai pull &amp;&amp; mpvc-ai ask "play lofi"
 </code></pre></div></div>
 <h1 id="description">
     <a href="#description" class="anchor-heading" aria-labelledby="description"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> DESCRIPTION
