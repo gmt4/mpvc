@@ -149,16 +149,13 @@ FAST_ES = {
 
 def chime(state):
     tones = {"heard": (880,), "ok": (587, 880), "fail": (330, 262)}
-    for freq in tones.get(state, ()):
-        half = max(1, int(8000 / freq))
-        pcm = (b"\x00\x02" * half + b"\x00\xfe" * half) * int(0.07 * freq)
-        if shutil.which("aplay"):
-            subprocess.run(("aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"), input=pcm, stderr=subprocess.DEVNULL)
-        elif shutil.which("play"):
-            subprocess.run(("play", "-qn", "synth", "0.07", "sine", str(freq), "gain", "-22"), stderr=subprocess.DEVNULL)
-        elif os.path.exists("/dev/dsp"):
-            with open("/dev/dsp", "wb") as dsp:
-                dsp.write(pcm)
+    for f in tones.get(state, ()):
+        if shutil.which("play"):
+            subprocess.run(("play", "-qn", "synth", "0.07", "sine", str(f), "gain", "-10"), stderr=subprocess.DEVNULL)
+        elif shutil.which("aplay"):
+            n = max(1, int(8000 / f))
+            buf = (b"\x00\x08" * n + b"\x00\xf8" * n) * int(0.07 * f)
+            subprocess.run(("aplay", "-qt", "raw", "-f", "S16_LE", "-r", "16000"), input=buf, stderr=subprocess.DEVNULL)
 
 def norm(s):
     return "".join(c for c in unicodedata.normalize("NFD", s.lower()) if unicodedata.category(c) != "Mn")
