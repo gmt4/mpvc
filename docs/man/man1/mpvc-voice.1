@@ -23,7 +23,17 @@ mpvc-ai
 .IP
 .nf
 \f[C]
-usage: mpvc-voice [-a] [-l <lang>] [-w <wake>] [setup|start|stop|status|test|logs]
+mpvc-voice [-l <lang>] [-w <wake>] [setup|start|stop|status] # \[at]version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
+  -h|help      : Show help text
+  -l|lang <c>  : Set voice language (es/en) [en]
+  -w|wake <w>  : Set wake word [music]
+  -a|ai        : Enable AI fallback via mpvc-ai
+  -s|setup     : Install venv and speech model
+  -u|start     : Start background voice daemon
+  -u|stop      : Stop background voice daemon
+  -t|test      : Run listener in foreground (Ctrl+C to stop)
+  -g|logs      : Follow background daemon logs
+*tips: Run: mpvc-voice setup && mpvc-voice start
 \f[R]
 .fi
 .SH DESCRIPTION

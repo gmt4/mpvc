@@ -156,7 +156,17 @@
 <h1 id="synopsis">
     <a href="#synopsis" class="anchor-heading" aria-labelledby="synopsis"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> SYNOPSIS
 </h1>
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>usage: mpvc-voice [-a] [-l &lt;lang&gt;] [-w &lt;wake&gt;] [setup|start|stop|status|test|logs]
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>mpvc-voice [-l &lt;lang&gt;] [-w &lt;wake&gt;] [setup|start|stop|status] # @version v2.0 (c) gmt4 https://github.com/gmt4/mpvc
+  -h|help      : Show help text
+  -l|lang &lt;c&gt;  : Set voice language (es/en) [en]
+  -w|wake &lt;w&gt;  : Set wake word [music]
+  -a|ai        : Enable AI fallback via mpvc-ai
+  -s|setup     : Install venv and speech model
+  -u|start     : Start background voice daemon
+  -u|stop      : Stop background voice daemon
+  -t|test      : Run listener in foreground (Ctrl+C to stop)
+  -g|logs      : Follow background daemon logs
+*tips: Run: mpvc-voice setup &amp;&amp; mpvc-voice start
 </code></pre></div></div>
 <h1 id="description">
     <a href="#description" class="anchor-heading" aria-labelledby="description"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> DESCRIPTION
