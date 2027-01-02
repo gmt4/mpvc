@@ -7,13 +7,13 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 
+set -euf
+
 PROGNAME=${0##*/}
 PROGDIR=${0%/*}
 PROGVERSION="v2.0"
 PROGAUTHOR=gmt4
 PROGURL="https://github.com/gmt4/mpvc"
-
-set -euf
 
 MPVC_LABEL="${MPVC_LABEL:-mpvc-equalizer}"
 #MPVC_FREQ_TABLE="0 65  157  288  472  733  1k1  1k6  2k4  3k4  4k9   7k0   10k   14k   20k"
